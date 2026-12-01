@@ -34,6 +34,8 @@ export async function setCandidateTrainingProgress(
 ): Promise<void> {
   await requireSession([...STAFF_ROLES])
 
+  const now = new Date()
+
   await db
     .insert(candidateTrainingProgress)
     .values({
@@ -41,15 +43,20 @@ export async function setCandidateTrainingProgress(
       trainingId,
       status,
       score: score?.toString() ?? null,
-      startedAt: status === 'in_progress' ? new Date() : null,
-      completedAt: status === 'completed' ? new Date() : null,
+      startedAt: status === 'in_progress' ? now : null,
+      completedAt: status === 'completed' ? now : null,
     })
     .onConflictDoUpdate({
       target: [candidateTrainingProgress.applicationId, candidateTrainingProgress.trainingId],
       set: {
         status,
-        score: score?.toString() ?? null,
-        completedAt: status === 'completed' ? new Date() : null,
+        completedAt: status === 'completed' ? now : null,
+        // Only touch the score when one was actually passed in, so a status-only update
+        // (e.g. toggling to "in_progress") never wipes a score recorded earlier.
+        ...(score !== undefined ? { score: score.toString() } : {}),
+        // Restarting (back to "in_progress") should reset the start time; going back to
+        // "not_started" clears it; completed/failed keep whatever start time was recorded.
+        ...(status === 'in_progress' ? { startedAt: now } : status === 'not_started' ? { startedAt: null } : {}),
       },
     })
 
