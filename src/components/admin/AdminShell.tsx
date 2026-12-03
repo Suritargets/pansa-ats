@@ -41,7 +41,7 @@ export async function AdminShell({ session, children }: { session: SessionData; 
 
   return (
     <div className="flex min-h-screen bg-canvas">
-      <div className="hidden lg:flex">
+      <div className="sticky top-0 hidden h-screen self-start lg:flex">
         <Sidebar role={session.role} initialCollapsed={collapsed} initialOpenGroups={openGroups} initialAutoCollapse={autoCollapse} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
