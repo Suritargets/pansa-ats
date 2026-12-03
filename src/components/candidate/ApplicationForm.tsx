@@ -23,7 +23,9 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { FALLBACK_POSITIONS } from '@/constants/companies'
 import { COI_AREAS, COI_QUESTIONS, coiFromValues } from '@/constants/coi'
 import { submitApplication, uploadApplicationDocument } from '@/services/applications'
+import { sniffFile } from '@/lib/file-sniff'
 import type { Company, JobCategory } from '@/types/database'
+import type { DocumentKind } from '../../../drizzle/schema'
 import { cn } from '@/lib/utils'
 
 const educationEntrySchema = z.object({
@@ -217,8 +219,39 @@ const DEFAULT_VALUES: ApplicationFormValues = {
   languageSkills: '',
 }
 
+const MAX_DOCUMENT_BYTES = 8 * 1024 * 1024
+
+interface PendingUpload {
+  label: string
+  file: File
+  kind: DocumentKind
+  error?: string
+}
+
+/** Controleert een gekozen bestand vóór het versturen op grootte en echt bestandstype (niet op de extensie). */
+async function checkDocument(file: File): Promise<string | null> {
+  if (file.size > MAX_DOCUMENT_BYTES) return `${file.name} is te groot (max 8 MB).`
+  if (file.size === 0) return `${file.name} is leeg.`
+  if (!(await sniffFile(file))) return `${file.name} is geen geldige PDF of afbeelding (JPG, PNG of WEBP).`
+  return null
+}
+
+/** Uploadt alle bestanden en geeft terug welke mislukten, met de reden. Eén mislukte upload stopt de rest niet. */
+async function runUploads(applicationId: string, uploadToken: string, jobs: PendingUpload[]): Promise<PendingUpload[]> {
+  const failed: PendingUpload[] = []
+  for (const job of jobs) {
+    try {
+      const res = await uploadApplicationDocument(applicationId, job.file, job.kind, uploadToken)
+      if (!res.success) failed.push({ ...job, error: res.error })
+    } catch {
+      failed.push({ ...job, error: 'De verbinding viel weg tijdens het uploaden.' })
+    }
+  }
+  return failed
+}
+
 export function ApplicationForm({ mode, companies, jobCategories, ocrData, initialScanFile, onSaved }: ApplicationFormProps) {
-  const [status, setStatus] = useState<'idle' | 'submitting' | 'done' | 'error'>('idle')
+  const [status, setStatus] = useState<'idle' | 'submitting' | 'done' | 'partial' | 'error'>('idle')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [cvFile, setCvFile] = useState<File | null>(null)
   const [idDocumentFile, setIdDocumentFile] = useState<File | null>(null)
@@ -232,6 +265,11 @@ export function ApplicationForm({ mode, companies, jobCategories, ocrData, initi
   const [scanFile, setScanFile] = useState<File | null>(initialScanFile ?? null)
 
   const [stepIndex, setStepIndex] = useState(0)
+  // Na het aanmaken van de sollicitatie: welke uploads zijn mislukt (en met welk token opnieuw te proberen).
+  const [failedUploads, setFailedUploads] = useState<PendingUpload[]>([])
+  const [uploadSession, setUploadSession] = useState<{ applicationId: string; uploadToken: string } | null>(null)
+  const [retrying, setRetrying] = useState(false)
+  const [reusedCandidate, setReusedCandidate] = useState(false)
 
   const {
     register,
@@ -341,15 +379,65 @@ export function ApplicationForm({ mode, companies, jobCategories, ocrData, initi
     }
 
     const { applicationId, uploadToken } = result.data
-    if (cvFile) await uploadApplicationDocument(applicationId, cvFile, 'cv', uploadToken)
-    if (scanFile) await uploadApplicationDocument(applicationId, scanFile, 'handwritten_scan', uploadToken)
-    if (idDocumentFile) await uploadApplicationDocument(applicationId, idDocumentFile, 'id_document', uploadToken)
-    if (policeClearanceFile) await uploadApplicationDocument(applicationId, policeClearanceFile, 'police_clearance', uploadToken)
-    for (const diploma of diplomaFiles) await uploadApplicationDocument(applicationId, diploma, 'diploma', uploadToken)
-    for (const certificate of certificateFiles) await uploadApplicationDocument(applicationId, certificate, 'certificate', uploadToken)
+    const jobs: PendingUpload[] = []
+    if (cvFile) jobs.push({ label: 'CV', file: cvFile, kind: 'cv' })
+    if (scanFile) jobs.push({ label: 'Scan van het formulier', file: scanFile, kind: 'handwritten_scan' })
+    if (idDocumentFile) jobs.push({ label: 'ID-kaart', file: idDocumentFile, kind: 'id_document' })
+    if (policeClearanceFile) jobs.push({ label: 'Bewijs van goed gedrag', file: policeClearanceFile, kind: 'police_clearance' })
+    for (const diploma of diplomaFiles) jobs.push({ label: 'Diploma', file: diploma, kind: 'diploma' })
+    for (const certificate of certificateFiles) jobs.push({ label: 'Certificaat', file: certificate, kind: 'certificate' })
+
+    // De sollicitatie bestaat nu al; mislukte uploads worden getoond en kunnen opnieuw, zonder het formulier nogmaals in te vullen.
+    setUploadSession({ applicationId, uploadToken })
+    setReusedCandidate(result.data.reusedCandidate)
+    const failed = await runUploads(applicationId, uploadToken, jobs)
+    if (failed.length > 0) {
+      setFailedUploads(failed)
+      setStatus('partial')
+      return
+    }
 
     setStatus('done')
     onSaved?.()
+  }
+
+  async function retryFailedUploads() {
+    if (!uploadSession) return
+    setRetrying(true)
+    const failed = await runUploads(uploadSession.applicationId, uploadSession.uploadToken, failedUploads)
+    setRetrying(false)
+    setFailedUploads(failed)
+    if (failed.length === 0) {
+      setStatus('done')
+      onSaved?.()
+    }
+  }
+
+  if (status === 'partial') {
+    return (
+      <Alert>
+        <AlertDescription className="text-foreground">
+          <p className="font-medium">
+            {mode === 'digitize' ? 'De aanvraag is opgeslagen, maar niet alle bestanden zijn aangekomen.' : 'Je sollicitatie is ontvangen, maar niet alle bestanden zijn aangekomen.'}
+          </p>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            {failedUploads.map((upload, i) => (
+              <li key={i}>
+                {upload.label} ({upload.file.name}): {upload.error}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2">
+            {mode === 'digitize'
+              ? 'Probeer het opnieuw, of voeg het bestand later toe in het dossier.'
+              : 'Probeer het opnieuw. Lukt het niet, neem dan contact met ons op en stuur het bestand na.'}
+          </p>
+          <Button type="button" className="mt-3" disabled={retrying} onClick={retryFailedUploads}>
+            {retrying ? 'Bezig met uploaden...' : 'Bestanden opnieuw uploaden'}
+          </Button>
+        </AlertDescription>
+      </Alert>
+    )
   }
 
   if (status === 'done') {
@@ -361,7 +449,9 @@ export function ApplicationForm({ mode, companies, jobCategories, ocrData, initi
           </p>
           <p className="mt-1">
             {mode === 'digitize'
-              ? 'De aanvraag staat nu in het systeem en kan verder verwerkt worden.'
+              ? reusedCandidate
+                ? 'Deze kandidaat bestond al: de aanvraag is aan het bestaande dossier gekoppeld (de gegevens van het dossier zijn niet gewijzigd).'
+                : 'De aanvraag staat nu in het systeem en kan verder verwerkt worden.'
               : 'We nemen zo snel mogelijk contact met je op.'}
           </p>
         </AlertDescription>
@@ -788,6 +878,7 @@ function FileInput({
   required?: boolean
   error?: string
 }) {
+  const [fileError, setFileError] = useState<string | null>(null)
   return (
     <div className="space-y-1.5">
       <Label>
@@ -797,10 +888,17 @@ function FileInput({
       <input
         type="file"
         accept="image/*,.pdf"
-        onChange={(e) => onChange(e.target.files?.[0] ?? null)}
+        onChange={async (e) => {
+          const input = e.currentTarget
+          const file = input.files?.[0] ?? null
+          const problem = file ? await checkDocument(file) : null
+          setFileError(problem)
+          if (problem) input.value = ''
+          onChange(problem ? null : file)
+        }}
         className="block w-full text-sm text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-2 file:text-sm file:font-medium file:text-primary-foreground hover:file:bg-primary/80"
       />
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {(fileError ?? error) && <p className="text-xs text-destructive">{fileError ?? error}</p>}
     </div>
   )
 }
@@ -814,6 +912,7 @@ function MultiFileInput({
   files: File[]
   onChange: (files: File[]) => void
 }) {
+  const [problems, setProblems] = useState<string[]>([])
   return (
     <div className="space-y-1.5">
       <Label>{label}</Label>
@@ -821,9 +920,21 @@ function MultiFileInput({
         type="file"
         accept="image/*,.pdf"
         multiple
-        onChange={(e) => onChange([...files, ...Array.from(e.target.files ?? [])])}
+        onChange={async (e) => {
+          const input = e.currentTarget
+          const picked = Array.from(input.files ?? [])
+          const checks = await Promise.all(picked.map(async (file) => ({ file, problem: await checkDocument(file) })))
+          setProblems(checks.flatMap((c) => (c.problem ? [c.problem] : [])))
+          input.value = ''
+          onChange([...files, ...checks.filter((c) => !c.problem).map((c) => c.file)])
+        }}
         className="block w-full text-sm text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-2 file:text-sm file:font-medium file:text-primary-foreground hover:file:bg-primary/80"
       />
+      {problems.map((problem, i) => (
+        <p key={i} className="text-xs text-destructive">
+          {problem}
+        </p>
+      ))}
       {files.length > 0 && (
         <ul className="space-y-1">
           {files.map((file, i) => (

@@ -3,4 +3,7 @@
  * WAT:    Gedeeld resultaattype voor Server Actions — succes met data, of een foutmelding.
  */
 
-export type ServiceResult<T> = { success: true; data: T } | { success: false; error: string }
+export type ServiceResult<T> = { success: true; data: T } | { success: false; error: string; code?: string }
+
+/** `code` van een mislukte submitApplication wanneer dezelfde persoon al een lopende sollicitatie voor deze functie heeft. */
+export const DUPLICATE_APPLICATION = 'duplicate_application'

@@ -9,7 +9,7 @@
  */
 
 import { revalidatePath } from 'next/cache'
-import { eq } from 'drizzle-orm'
+import { and, eq, notInArray, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { createUploadToken, getSession, requireSession, verifyUploadToken } from '@/lib/auth'
 import { uploadDocument } from '@/lib/blob'
@@ -19,7 +19,7 @@ import { enqueueMail } from '@/lib/mail'
 import { STAFF_ROLES } from '@/lib/roles'
 import { sanitizeCoi } from '@/constants/coi'
 import { SNIFFED_MIME, sanitizeFileName, sniffFile } from '@/lib/file-sniff'
-import type { ServiceResult } from '@/lib/service-result'
+import { DUPLICATE_APPLICATION, type ServiceResult } from '@/lib/service-result'
 
 const MAX_DOCUMENT_SIZE_BYTES = 8 * 1024 * 1024
 // Wat een sollicitant zelf mag uploaden (met uploadToken). Dossierstukken die HR verifieert of
@@ -109,6 +109,36 @@ function isUniqueViolation(error: unknown): boolean {
   return e?.code === '23505' || e?.cause?.code === '23505'
 }
 
+/** ID-kaartnummer vergelijkbaar maken: geen spaties, punten of streepjes, hoofdletterongevoelig. */
+function normalizeIdNumber(value: string | undefined): string {
+  return (value ?? '').replace(/[\s.-]/g, '').toLowerCase()
+}
+
+/**
+ * Zoekt een bestaande kandidaat voor dezelfde persoon. Een match vraagt achternaam én (ID-kaartnummer of
+ * e-mailadres) — zo koppelt een toevallig gelijk e-mailadres geen vreemde aan een dossier, en kan niemand
+ * met alleen een gok op één gegeven nagaan of iemand al bekend is.
+ */
+async function findExistingCandidateId(c: NewApplicationInput['candidate']): Promise<string | null> {
+  const lastName = c.lastName.trim().toLowerCase()
+  const idNumber = normalizeIdNumber(c.idNumber)
+  const email = c.email?.trim().toLowerCase()
+  const identity = []
+  if (idNumber) identity.push(sql`lower(regexp_replace(${candidates.idNumber}, '[[:space:].-]', '', 'g')) = ${idNumber}`)
+  if (email) identity.push(sql`lower(${candidates.email}) = ${email}`)
+  if (!lastName || identity.length === 0) return null
+
+  const [match] = await db
+    .select({ id: candidates.id })
+    .from(candidates)
+    .where(and(sql`lower(trim(${candidates.lastName})) = ${lastName}`, sql`(${sql.join(identity, sql` or `)})`))
+    .orderBy(candidates.createdAt)
+    .limit(1)
+  return match?.id ?? null
+}
+
+const CLOSED_STATUSES: ApplicationStatus[] = ['rejected', 'withdrawn']
+
 /**
  * Maakt een candidate + application aan. Publiek toegankelijk (sollicitatieformulier) en
  * gebruikt door het digitaliseer-scherm (staff, sessie vereist).
@@ -116,11 +146,43 @@ function isUniqueViolation(error: unknown): boolean {
 export async function submitApplication(
   input: NewApplicationInput,
   requireStaff = false
-): Promise<ServiceResult<{ applicationId: string; candidateId: string; uploadToken: string }>> {
+): Promise<ServiceResult<{ applicationId: string; candidateId: string; uploadToken: string; reusedCandidate: boolean }>> {
   try {
     if (requireStaff) await requireSession([...STAFF_ROLES])
 
-    const [candidate] = await db
+    // Dezelfde persoon solliciteert niet twee keer op dezelfde functie en krijgt geen tweede kandidaatdossier:
+    // een bestaande kandidaat krijgt er alleen een nieuwe sollicitatie bij. De gegevens in het bestaande
+    // dossier worden niet overschreven (een anonieme aanvrager mag andermans dossier niet wijzigen).
+    const existingId = await findExistingCandidateId(input.candidate)
+    if (existingId) {
+      const [open] = await db
+        .select({ id: applications.id })
+        .from(applications)
+        .where(
+          and(
+            eq(applications.candidateId, existingId),
+            eq(applications.companyId, input.companyId),
+            input.jobCategoryId
+              ? eq(applications.jobCategoryId, input.jobCategoryId)
+              : eq(applications.positionApplied, input.positionApplied),
+            notInArray(applications.status, CLOSED_STATUSES)
+          )
+        )
+        .limit(1)
+      if (open) {
+        return {
+          success: false,
+          code: DUPLICATE_APPLICATION,
+          error: requireStaff
+            ? 'Deze kandidaat heeft al een lopende sollicitatie voor deze functie bij dit bedrijf. Open het bestaande dossier in plaats van een nieuwe aan te maken.'
+            : 'We hebben al een sollicitatie van jou voor deze functie ontvangen. Neem contact met ons op als je iets wilt wijzigen of aanvullen.',
+        }
+      }
+    }
+
+    const [candidate] = existingId
+      ? [{ id: existingId }]
+      : await db
       .insert(candidates)
       .values({
         // Een publieke aanvrager mag zijn eigen registratienummer niet kiezen (uniek, door HR beheerd).
@@ -206,6 +268,7 @@ export async function submitApplication(
         applicationId: application.id,
         candidateId: candidate.id,
         uploadToken: createUploadToken(application.id),
+        reusedCandidate: existingId !== null,
       },
     }
   } catch (error) {

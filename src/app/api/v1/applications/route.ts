@@ -9,6 +9,7 @@
 import { z } from 'zod'
 import { verifyApiKey } from '@/lib/api-keys'
 import { jsonResponse, corsPreflight } from '@/lib/cors'
+import { DUPLICATE_APPLICATION } from '@/lib/service-result'
 import { submitApplication } from '@/services/applications'
 
 const bodySchema = z.object({
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
     false
   )
 
-  if (!result.success) return jsonResponse({ error: result.error }, { status: 500 })
+  if (!result.success) return jsonResponse({ error: result.error }, { status: result.code === DUPLICATE_APPLICATION ? 409 : 500 })
 
   return jsonResponse({ data: { applicationId: result.data.applicationId } }, { status: 201 })
 }
