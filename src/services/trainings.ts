@@ -6,6 +6,7 @@
  */
 
 import { revalidatePath } from 'next/cache'
+import { and, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { requireSession } from '@/lib/auth'
 import { STAFF_ROLES } from '@/lib/roles'
@@ -52,6 +53,17 @@ export async function setCandidateTrainingProgress(
         completedAt: status === 'completed' ? new Date() : null,
       },
     })
+
+  revalidatePath(`/admin/applications/${applicationId}`)
+  revalidatePath('/admin/trainings')
+}
+
+export async function removeCandidateTrainingProgress(applicationId: string, trainingId: string): Promise<void> {
+  await requireSession([...STAFF_ROLES])
+
+  await db
+    .delete(candidateTrainingProgress)
+    .where(and(eq(candidateTrainingProgress.applicationId, applicationId), eq(candidateTrainingProgress.trainingId, trainingId)))
 
   revalidatePath(`/admin/applications/${applicationId}`)
   revalidatePath('/admin/trainings')
