@@ -182,6 +182,17 @@ export async function listClients(search?: string) {
   )
 }
 
+/** Het kandidaat-account (profiel met rol candidate) van een kandidaat, of null als er nog geen is. */
+export async function getCandidateAccount(candidateId: string) {
+  return guarded<Pick<Profile, 'id' | 'email' | 'active' | 'lastLoginAt' | 'passwordChangedAt'> | null>(null, async () => {
+    const [row] = await db
+      .select({ id: profiles.id, email: profiles.email, active: profiles.active, lastLoginAt: profiles.lastLoginAt, passwordChangedAt: profiles.passwordChangedAt })
+      .from(profiles)
+      .where(and(eq(profiles.candidateId, candidateId), eq(profiles.role, 'candidate')))
+    return row ?? null
+  })
+}
+
 export async function listProfiles() {
   return guarded<Profile[]>([], () => db.select().from(profiles).orderBy(profiles.fullName))
 }

@@ -94,6 +94,7 @@ export function ProfileSketch({
   statusHistory,
   dossierItems,
   preEmployment,
+  accountPanel,
 }: {
   application: ApplicationWithCandidate
   documents: ApplicationDocument[]
@@ -109,6 +110,8 @@ export function ProfileSketch({
   statusHistory: ApplicationStatusHistoryRow[]
   dossierItems: DossierItem[]
   preEmployment: { items: PreEmploymentItem[]; ready: boolean }
+  /** Kaartje voor het kandidaatportaal; alleen gevuld voor rollen die een login mogen uitnodigen. */
+  accountPanel?: React.ReactNode
 }) {
   const { candidate } = application
   const fullName = `${candidate.firstName} ${candidate.lastName}`
@@ -158,6 +161,8 @@ export function ProfileSketch({
           </div>
         </CardContent>
       </Card>
+
+      {accountPanel}
 
       <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
         <Tabs defaultValue="overzicht">

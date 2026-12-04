@@ -85,7 +85,7 @@ export default async function WerkwijzePage() {
           rows={[
             ['Pansa-medewerkers (/admin)', 'Bestaat', 'Rollen super_admin, hr_staff en recruiter.'],
             ['Klantportaal (/client)', 'Bestaat', 'De klant ziet alleen profielen die HR deelt, geeft feedback en vraagt vacatures aan.'],
-            ['Kandidaatportaal (/candidate)', 'Deels', 'Eigen status en gegevens. Een kandidaat-account aanmaken kan nergens in de app.'],
+            ['Kandidaatportaal (/candidate)', 'Deels', 'Eigen status en gegevens. HR (super_admin of hr_staff) nodigt een kandidaat uit via het kaartje Kandidaatportaal op de sollicitatie: de kandidaat krijgt een mail en kiest zelf een wachtwoord. Er wordt geen account aangemaakt bij solliciteren.'],
             ['Extern recruiter of consultant', 'Ontbreekt', 'Geen rol en geen login. De rol recruiter is een interne medewerker.'],
           ]}
         />
@@ -148,7 +148,6 @@ export default async function WerkwijzePage() {
           <li>Een sollicitatie krijgt een veld voor wie hem heeft ingebracht, en de recruiter ziet alleen die dossiers.</li>
           <li>Geen toegang tot klantgegevens, contracten, bankgegevens of kandidaten van anderen.</li>
           <li>Indienen via een eigen formulier, daarna beoordeelt Pansa-staff in dezelfde pijplijn.</li>
-          <li>Kandidaat-accounts hebben een uitnodiging nodig. Nu kan HR geen kandidaat-login maken.</li>
         </ul>
       </div>
     </AdminShell>

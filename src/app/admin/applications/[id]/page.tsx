@@ -19,10 +19,12 @@ import {
   listReferenceChecks,
   listShareableClientsForApplication,
   listStatusHistory,
+  getCandidateAccount,
 } from '@/services/queries'
 import { buildDossierIndex, buildPreEmploymentChecklist } from '@/lib/dossier'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { ProfileSketch } from '@/components/admin/ProfileSketch'
+import { CandidateAccountPanel } from '@/components/admin/CandidateAccountPanel'
 
 export default async function ApplicationDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await requireSession([...STAFF_ROLES])
@@ -68,10 +70,23 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
     onboardingProgress,
   })
   const preEmployment = buildPreEmploymentChecklist(application.candidate, documents)
+  // Een recruiter beoordeelt maar beheert geen logins: alleen super_admin en hr_staff zien het portaal-kaartje.
+  const canManageAccount = session.role === 'super_admin' || session.role === 'hr_staff'
+  const candidateAccount = canManageAccount ? await getCandidateAccount(application.candidate.id) : null
 
   return (
     <AdminShell session={session}>
       <ProfileSketch
+        accountPanel={
+          canManageAccount ? (
+            <CandidateAccountPanel
+              candidateId={application.candidate.id}
+              applicationId={application.id}
+              candidateEmail={application.candidate.email}
+              account={candidateAccount}
+            />
+          ) : undefined
+        }
         application={application}
         documents={documents}
         interviews={interviews}
