@@ -329,6 +329,7 @@ function ApplicationsSection({ applications }: { applications: CandidateApplicat
               <Button
                 size="icon-sm"
                 variant="outline"
+                nativeButton={false}
                 render={
                   <a
                     href={`/admin/applications/${app.id}/cv`}

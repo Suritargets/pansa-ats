@@ -81,8 +81,9 @@ export function InterviewForm({ applicationId, questions }: { applicationId: str
           {activeQuestions.map((q) => (
             <div key={q.id} className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-start">
               <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">{q.category ? `${q.category} — ${q.text}` : q.text}</Label>
+                <Label htmlFor={`answer-${q.id}`} className="text-xs text-muted-foreground">{q.category ? `${q.category} — ${q.text}` : q.text}</Label>
                 <Textarea
+                  id={`answer-${q.id}`}
                   value={answers[q.id] ?? ''}
                   onChange={(e) => setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))}
                   className="min-h-16"
@@ -90,8 +91,9 @@ export function InterviewForm({ applicationId, questions }: { applicationId: str
               </div>
               {q.scored && (
                 <div className="space-y-1 sm:w-20">
-                  <Label className="text-xs text-muted-foreground">Score (1-10)</Label>
+                  <Label htmlFor={`score-${q.id}`} className="text-xs text-muted-foreground">Score (1-10)</Label>
                   <Input
+                    id={`score-${q.id}`}
                     type="number"
                     min={1}
                     max={10}

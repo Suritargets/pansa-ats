@@ -18,7 +18,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
         <h1 className="text-lg font-semibold text-foreground">Leverancier/Relatie ({suppliers.length})</h1>
         <div className="flex items-center gap-3">
           <ListSearchBox placeholder="Zoek op naam..." />
-          <Button render={<Link href="/admin/suppliers/new" />}>Nieuwe leverancier</Button>
+          <Button nativeButton={false} render={<Link href="/admin/suppliers/new" />}>Nieuwe leverancier</Button>
         </div>
       </div>
       <SuppliersTable suppliers={suppliers} />

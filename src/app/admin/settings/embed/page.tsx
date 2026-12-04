@@ -61,6 +61,7 @@ export default async function EmbedSettingsPage() {
                 <Button
                   variant="outline"
                   size="sm"
+                  nativeButton={false}
                   render={<a href={`${origin}${embed.preview}`} target="_blank" rel="noopener noreferrer" />}
                 >
                   Voorbeeld bekijken

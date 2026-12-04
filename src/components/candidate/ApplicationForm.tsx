@@ -10,7 +10,7 @@
  *         mobiele UX, werkt direct met react-hook-form's `register`).
  */
 
-import { useState } from 'react'
+import { cloneElement, isValidElement, useId, useState } from 'react'
 import { useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -846,10 +846,14 @@ function FormField({
   hint?: string
   children: React.ReactNode
 }) {
+  // Koppel het label aan het (enige) veld in de wrapper, zodat klikken op het label focust en
+  // schermlezers het label voorlezen.
+  const id = useId()
+  const field = isValidElement<{ id?: string }>(children) ? cloneElement(children, { id: children.props.id ?? id }) : children
   return (
     <div className="space-y-1.5">
-      <Label>{label}</Label>
-      {children}
+      <Label htmlFor={isValidElement<{ id?: string }>(children) ? (children.props.id ?? id) : undefined}>{label}</Label>
+      {field}
       {hint && !error && <p className="text-xs text-muted-foreground">{hint}</p>}
       {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
@@ -879,13 +883,15 @@ function FileInput({
   error?: string
 }) {
   const [fileError, setFileError] = useState<string | null>(null)
+  const inputId = useId()
   return (
     <div className="space-y-1.5">
-      <Label>
+      <Label htmlFor={inputId}>
         {label}
         {required && <span className="text-destructive"> *</span>}
       </Label>
       <input
+        id={inputId}
         type="file"
         accept="image/*,.pdf"
         onChange={async (e) => {
@@ -913,10 +919,12 @@ function MultiFileInput({
   onChange: (files: File[]) => void
 }) {
   const [problems, setProblems] = useState<string[]>([])
+  const inputId = useId()
   return (
     <div className="space-y-1.5">
-      <Label>{label}</Label>
+      <Label htmlFor={inputId}>{label}</Label>
       <input
+        id={inputId}
         type="file"
         accept="image/*,.pdf"
         multiple

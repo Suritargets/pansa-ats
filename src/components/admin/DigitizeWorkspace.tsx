@@ -46,9 +46,10 @@ export function DigitizeWorkspace({ companies, jobCategories }: { companies: Com
   return (
     <div className="space-y-6">
       <div className="rounded-xl border border-border bg-card p-4">
-        <Label>Foto/scan uploaden voor automatisch invullen (AI)</Label>
+        <Label htmlFor="digitize-file">Foto/scan uploaden voor automatisch invullen (AI)</Label>
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <input
+            id="digitize-file"
             type="file"
             accept="image/*,.pdf"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}

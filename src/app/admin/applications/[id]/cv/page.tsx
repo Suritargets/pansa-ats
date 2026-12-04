@@ -26,7 +26,7 @@ export default async function CandidateCvPage({ params }: { params: Promise<{ id
   return (
     <div className="min-h-screen bg-muted/30 px-4 py-8">
       <div className="mx-auto mb-6 flex max-w-3xl items-center justify-between print:hidden">
-        <Button variant="ghost" size="sm" render={<Link href={`/admin/applications/${application.id}`} />}>
+        <Button variant="ghost" size="sm" nativeButton={false} render={<Link href={`/admin/applications/${application.id}`} />}>
           <ArrowLeft className="size-4" />
           Terug naar profiel
         </Button>

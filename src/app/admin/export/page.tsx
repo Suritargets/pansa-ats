@@ -19,7 +19,7 @@ export default async function GeneralExportPage() {
             Exporteert alle sollicitaties met kandidaat-, bedrijfs- en statusgegevens als CSV.
           </p>
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- CSV download endpoint, not a page navigation */}
-          <Button render={<a href="/api/export/general" />}>Downloaden (CSV)</Button>
+          <Button nativeButton={false} render={<a href="/api/export/general" />}>Downloaden (CSV)</Button>
         </CardContent>
       </Card>
     </AdminShell>

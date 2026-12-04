@@ -47,7 +47,7 @@ export default async function PayrollExportPage() {
                 </TableCell>
                 <TableCell className="text-muted-foreground uppercase">{batch.fileFormat}</TableCell>
                 <TableCell>
-                  <Button variant="secondary" render={<a href={`/api/export/${batch.id}`} />}>
+                  <Button variant="secondary" nativeButton={false} render={<a href={`/api/export/${batch.id}`} />}>
                     Downloaden
                   </Button>
                 </TableCell>

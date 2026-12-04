@@ -77,8 +77,8 @@ export function ContractForm({ applicationId }: { applicationId: string }) {
     <form onSubmit={submit} className="space-y-4 rounded-xl border border-border bg-card p-6">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label>Stadium</Label>
-          <select value={stage} onChange={(e) => setStage(e.target.value as ContractStage)} className={cn(selectClasses)}>
+          <Label htmlFor="contract-stage">Stadium</Label>
+          <select id="contract-stage" value={stage} onChange={(e) => setStage(e.target.value as ContractStage)} className={cn(selectClasses)}>
             {(Object.entries(STAGE_LABELS) as [ContractStage, string][]).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
@@ -87,8 +87,8 @@ export function ContractForm({ applicationId }: { applicationId: string }) {
           </select>
         </div>
         <div className="space-y-1.5">
-          <Label>Status</Label>
-          <select value={status} onChange={(e) => setStatus(e.target.value as ContractStatus)} className={cn(selectClasses)}>
+          <Label htmlFor="contract-status">Status</Label>
+          <select id="contract-status" value={status} onChange={(e) => setStatus(e.target.value as ContractStatus)} className={cn(selectClasses)}>
             {(Object.entries(STATUS_LABELS) as [ContractStatus, string][]).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
@@ -97,36 +97,36 @@ export function ContractForm({ applicationId }: { applicationId: string }) {
           </select>
         </div>
         <div className="space-y-1.5">
-          <Label>Startdatum</Label>
-          <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+          <Label htmlFor="contract-start">Startdatum</Label>
+          <Input id="contract-start" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
         </div>
         <div className="space-y-1.5">
-          <Label>Einddatum</Label>
-          <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+          <Label htmlFor="contract-end">Einddatum</Label>
+          <Input id="contract-end" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
         </div>
         <div className="space-y-1.5">
-          <Label>Uurloon (USD)</Label>
-          <Input type="number" step="0.01" value={hourlyWage} onChange={(e) => setHourlyWage(e.target.value)} />
+          <Label htmlFor="contract-wage">Uurloon (USD)</Label>
+          <Input id="contract-wage" type="number" step="0.01" value={hourlyWage} onChange={(e) => setHourlyWage(e.target.value)} />
         </div>
         <div className="space-y-1.5">
-          <Label>Afdeling</Label>
-          <Input value={department} onChange={(e) => setDepartment(e.target.value)} />
+          <Label htmlFor="contract-dept">Afdeling</Label>
+          <Input id="contract-dept" value={department} onChange={(e) => setDepartment(e.target.value)} />
         </div>
         <div className="space-y-1.5">
-          <Label>Level</Label>
-          <Input value={jobLevel} onChange={(e) => setJobLevel(e.target.value)} />
+          <Label htmlFor="contract-level">Level</Label>
+          <Input id="contract-level" value={jobLevel} onChange={(e) => setJobLevel(e.target.value)} />
         </div>
         <div className="space-y-1.5">
-          <Label>Project / locatie</Label>
-          <Input value={projectLocation} onChange={(e) => setProjectLocation(e.target.value)} />
+          <Label htmlFor="contract-project">Project / locatie</Label>
+          <Input id="contract-project" value={projectLocation} onChange={(e) => setProjectLocation(e.target.value)} />
         </div>
         <div className="space-y-1.5">
-          <Label>Badgenummer</Label>
-          <Input value={badgeNumber} onChange={(e) => setBadgeNumber(e.target.value)} />
+          <Label htmlFor="contract-badge">Badgenummer</Label>
+          <Input id="contract-badge" value={badgeNumber} onChange={(e) => setBadgeNumber(e.target.value)} />
         </div>
         <div className="space-y-1.5">
-          <Label>Badge vervaldatum</Label>
-          <Input type="date" value={badgeExpiryDate} onChange={(e) => setBadgeExpiryDate(e.target.value)} />
+          <Label htmlFor="contract-badge-exp">Badge vervaldatum</Label>
+          <Input id="contract-badge-exp" type="date" value={badgeExpiryDate} onChange={(e) => setBadgeExpiryDate(e.target.value)} />
         </div>
       </div>
       <Button type="submit" disabled={isPending}>

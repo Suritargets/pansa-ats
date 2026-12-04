@@ -138,6 +138,8 @@ async function findExistingCandidateId(c: NewApplicationInput['candidate']): Pro
 }
 
 const CLOSED_STATUSES: ApplicationStatus[] = ['rejected', 'withdrawn']
+// Volgorde van het wervingsproces; een stap vooruit mag alleen naar de direct volgende.
+const PIPELINE_FLOW: ApplicationStatus[] = ['new', 'in_review', 'shortlisted', 'interview', 'offer', 'onboarding', 'active']
 
 /**
  * Maakt een candidate + application aan. Publiek toegankelijk (sollicitatieformulier) en
@@ -342,6 +344,24 @@ export async function updateApplicationStatus(
   try {
     const session = await requireSession([...STAFF_ROLES])
 
+    // De huidige status komt uit de database, niet van de client: zo kan een verouderd scherm of een
+    // handmatig verstuurde aanroep geen stappen overslaan of een gesloten sollicitatie heropenen.
+    const [current] = await db.select({ status: applications.status }).from(applications).where(eq(applications.id, applicationId)).limit(1)
+    if (!current) return { success: false, error: 'Sollicitatie niet gevonden.' }
+    if (current.status !== fromStatus) {
+      return { success: false, error: 'De status is intussen gewijzigd. Ververs de pagina en probeer opnieuw.' }
+    }
+    const index = PIPELINE_FLOW.indexOf(current.status)
+    const isNextStep = index >= 0 && PIPELINE_FLOW[index + 1] === toStatus
+    const isRejection = toStatus === 'rejected' && !CLOSED_STATUSES.includes(current.status)
+    if (!isNextStep && !isRejection) {
+      return { success: false, error: 'Deze statuswijziging is niet toegestaan vanuit de huidige stap.' }
+    }
+    const reason = note?.trim().slice(0, 500) || null
+    if (isRejection && !reason) {
+      return { success: false, error: 'Geef een reden voor de afwijzing op.' }
+    }
+
     await db.update(applications).set({ status: toStatus, updatedAt: new Date() }).where(eq(applications.id, applicationId))
 
     await db.insert(applicationStatusHistory).values({
@@ -349,16 +369,16 @@ export async function updateApplicationStatus(
       fromStatus,
       toStatus,
       changedBy: session.userId,
-      note: note ?? null,
+      note: reason,
     })
 
     await logAuditEvent(session, 'application_status_changed', {
       entityType: 'application',
       entityId: applicationId,
-      metadata: { fromStatus, toStatus, note: note ?? null },
+      metadata: { fromStatus, toStatus, note: reason },
     })
 
-    dispatchWebhookEvent('application.status_changed', { applicationId, fromStatus, toStatus, note: note ?? null })
+    dispatchWebhookEvent('application.status_changed', { applicationId, fromStatus, toStatus, note: reason })
 
     revalidatePath(`/admin/applications/${applicationId}`)
     revalidatePath('/admin/applications')

@@ -118,8 +118,9 @@ export function BulkDigitizeWorkspace({ companies, jobCategories }: { companies:
     <div className="space-y-6">
       <div className="rounded-xl border border-border bg-card p-4 space-y-4">
         <div>
-          <Label>Bestanden toevoegen</Label>
+          <Label htmlFor="bulk-digitize-files">Bestanden toevoegen</Label>
           <input
+            id="bulk-digitize-files"
             type="file"
             accept="image/*,.pdf"
             multiple
