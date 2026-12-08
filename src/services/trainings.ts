@@ -26,13 +26,20 @@ export async function createTraining(formData: FormData): Promise<void> {
   revalidatePath('/admin/trainings')
 }
 
+/**
+ * Zet status en/of score van een training voor een kandidaat (koppelt de training als dit de
+ * eerste keer is). `score` weglaten laat een eerder vastgelegde score ongewijzigd bij een
+ * statuswijziging; geef `null` mee om een score bewust te wissen.
+ */
 export async function setCandidateTrainingProgress(
   applicationId: string,
   trainingId: string,
   status: TrainingProgressStatus,
-  score?: number
+  score?: number | null
 ): Promise<void> {
   await requireSession([...STAFF_ROLES])
+
+  const scoreValue = score === undefined ? undefined : score === null ? null : score.toString()
 
   await db
     .insert(candidateTrainingProgress)
@@ -40,7 +47,7 @@ export async function setCandidateTrainingProgress(
       applicationId,
       trainingId,
       status,
-      score: score?.toString() ?? null,
+      score: scoreValue ?? null,
       startedAt: status === 'in_progress' ? new Date() : null,
       completedAt: status === 'completed' ? new Date() : null,
     })
@@ -48,7 +55,7 @@ export async function setCandidateTrainingProgress(
       target: [candidateTrainingProgress.applicationId, candidateTrainingProgress.trainingId],
       set: {
         status,
-        score: score?.toString() ?? null,
+        ...(scoreValue !== undefined ? { score: scoreValue } : {}),
         completedAt: status === 'completed' ? new Date() : null,
       },
     })
