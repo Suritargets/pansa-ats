@@ -6,6 +6,7 @@
 
 import { count, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
+import { ModelPicker } from './ModelPicker'
 import { saveAiLimits } from '@/services/ai-training'
 import { DEFAULT_MODEL, getGlobalAiSettings, listModelChoices, openRouterConfigured, monthSpendUsd, type Assistant } from '@/lib/ai-assistant'
 import { aiAssistantSettings, aiUsage, type AiAssistantSetting } from '../../../../../drizzle/schema'
@@ -35,10 +36,6 @@ function gatewayAuth(): { ok: boolean; how: string } {
   if (process.env.AI_GATEWAY_API_KEY) return { ok: true, how: 'API-sleutel (AI_GATEWAY_API_KEY)' }
   if (process.env.VERCEL_OIDC_TOKEN || process.env.VERCEL) return { ok: true, how: 'Vercel OIDC-token (automatisch op Vercel)' }
   return { ok: false, how: '' }
-}
-
-function ModelInput({ id, name, value }: { id: string; name: string; value: string }) {
-  return <Input id={id} name={name} list="ai-model-choices" defaultValue={value} placeholder="leverancier/modelnaam" autoComplete="off" spellCheck={false} />
 }
 
 export async function UsageTab() {
@@ -111,26 +108,19 @@ export async function UsageTab() {
             taalmodellen van het AI Gateway zijn toegestaan, en met OpenRouter ingesteld ook modellen als openrouter/leverancier/model{choices.live ? ` (${choices.models.length} beschikbaar)` : '; de actuele lijst kon nu niet worden opgehaald, dit zijn de vaste voorstellen'}.
             Controleer een nieuw model met &ldquo;Verbinding testen&rdquo;.
           </p>
-          <datalist id="ai-model-choices">
-            {choices.models.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.label}
-              </option>
-            ))}
-          </datalist>
         </div>
         <div className="grid gap-4 md:grid-cols-3">
           <div className="space-y-1.5">
             <Label htmlFor="model-hr">Model HR-assistent</Label>
-            <ModelInput id="model-hr" name="model-hr" value={modelOf('hr')} />
+            <ModelPicker id="model-hr" name="model-hr" value={modelOf('hr')} choices={choices.models} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="model-public">Model website-chat</Label>
-            <ModelInput id="model-public" name="model-public" value={modelOf('public')} />
+            <ModelPicker id="model-public" name="model-public" value={modelOf('public')} choices={choices.models} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="ocrModel">Model OCR (formulieren scannen)</Label>
-            <ModelInput id="ocrModel" name="ocrModel" value={global.ocrModel} />
+            <ModelPicker id="ocrModel" name="ocrModel" value={global.ocrModel} choices={choices.models} />
             <p className="text-xs text-muted-foreground">Moet afbeeldingen of PDF&apos;s kunnen lezen (een model met vision).</p>
           </div>
           <div className="space-y-1.5">

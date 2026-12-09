@@ -68,6 +68,13 @@ export async function resolveModel(id: string): Promise<LanguageModel> {
 export interface ModelChoice {
   id: string
   label: string
+  name?: string
+  source?: 'gateway' | 'openrouter'
+  /** Prijs per miljoen tokens (USD); undefined = onbekend. */
+  inputPerM?: number
+  outputPerM?: number
+  free?: boolean
+  vision?: boolean
 }
 
 interface OpenRouterModel {
@@ -98,7 +105,20 @@ async function listOpenRouterModels(): Promise<ModelChoice[]> {
     const res = await fetch('https://openrouter.ai/api/v1/models', { signal: AbortSignal.timeout(4000), next: { revalidate: 3600 } })
     const json = (await res.json()) as { data?: OpenRouterModel[] }
     return (json.data ?? [])
-      .map((m) => ({ id: `${OPENROUTER_PREFIX}${m.id}`, label: openRouterLabel(m) }))
+      .map((m): ModelChoice => {
+        const input = Number(m.pricing?.prompt)
+        const output = Number(m.pricing?.completion)
+        return {
+          id: `${OPENROUTER_PREFIX}${m.id}`,
+          label: openRouterLabel(m),
+          name: m.name ?? m.id,
+          source: 'openrouter',
+          inputPerM: Number.isFinite(input) ? input * 1_000_000 : undefined,
+          outputPerM: Number.isFinite(output) ? output * 1_000_000 : undefined,
+          free: input === 0 && output === 0,
+          vision: m.architecture?.input_modalities?.includes('image'),
+        }
+      })
       .filter((m) => isAllowedModel(m.id))
       .sort((a, b) => a.id.localeCompare(b.id))
   } catch {
@@ -120,7 +140,19 @@ export async function listModelChoices(): Promise<{ models: ModelChoice[]; live:
     ])
     const models = metadata.models
       .filter((m) => !m.modelType || m.modelType === 'language')
-      .map((m) => ({ id: m.id, label: m.name ? `${m.name} (${m.id})` : m.id }))
+      .map((m): ModelChoice => {
+        const input = m.pricing ? Number(m.pricing.input) : NaN
+        const output = m.pricing ? Number(m.pricing.output) : NaN
+        return {
+          id: m.id,
+          label: m.name ? `${m.name} (${m.id})` : m.id,
+          name: m.name ?? m.id,
+          source: 'gateway',
+          inputPerM: Number.isFinite(input) ? input * 1_000_000 : undefined,
+          outputPerM: Number.isFinite(output) ? output * 1_000_000 : undefined,
+          free: input === 0 && output === 0,
+        }
+      })
       .sort((a, b) => a.id.localeCompare(b.id))
     if (models.length > 0) return { models: [...models, ...openRouter], live: true }
   } catch {
