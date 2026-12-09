@@ -96,6 +96,7 @@ export function ProfileSketch({
   dossierItems,
   preEmployment,
   accountPanel,
+  trainingPanel,
 }: {
   application: ApplicationWithCandidate
   documents: ApplicationDocument[]
@@ -114,6 +115,7 @@ export function ProfileSketch({
   preEmployment: { items: PreEmploymentItem[]; ready: boolean }
   /** Kaartje voor het kandidaatportaal; alleen gevuld voor rollen die een login mogen uitnodigen. */
   accountPanel?: React.ReactNode
+  trainingPanel?: React.ReactNode
 }) {
   const { candidate } = application
   const fullName = `${candidate.firstName} ${candidate.lastName}`
@@ -512,6 +514,14 @@ export function ProfileSketch({
             phone={candidate.phone}
             context={{ firstName: candidate.firstName, companyName: application.company.name, positionApplied: application.positionApplied }}
           />
+          {trainingPanel && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-sm tracking-wide text-muted-foreground uppercase">Trainingen</CardTitle>
+              </CardHeader>
+              <CardContent>{trainingPanel}</CardContent>
+            </Card>
+          )}
           <Card>
             <CardHeader>
               <CardTitle className="text-sm tracking-wide text-muted-foreground uppercase">Delen met client</CardTitle>

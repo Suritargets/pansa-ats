@@ -3,6 +3,7 @@
  * WAT:    Detailpagina van één sollicitatie ("profile sketch") binnen de admin-shell.
  */
 
+import { ApplicationTrainings } from '@/components/admin/ApplicationTrainings'
 import { getClientLanguageSettings } from '@/lib/portal-lang'
 import { notFound } from 'next/navigation'
 import { requireSession } from '@/lib/auth'
@@ -20,6 +21,8 @@ import {
   listReferenceChecks,
   listShareableClientsForApplication,
   listStatusHistory,
+  listTrainings,
+  listCandidateTrainingProgress,
   getCandidateAccount,
 } from '@/services/queries'
 import { buildDossierIndex, buildPreEmploymentChecklist } from '@/lib/dossier'
@@ -46,6 +49,8 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
     shareableClients,
     shares,
     statusHistory,
+    allTrainings,
+    trainingProgress,
   ] = await Promise.all([
     listApplicationDocuments(id),
     listInterviews(id),
@@ -58,6 +63,8 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
     listShareableClientsForApplication(id),
     listApplicationShares(id),
     listStatusHistory(id),
+    listTrainings(),
+    listCandidateTrainingProgress(id),
   ])
   // Talen van de klantzone per client (voor het delen-paneel).
   const clientIds = [...new Set([...shareableClients.map((c) => c.id), ...shares.map((s) => s.client.id)])]
@@ -91,6 +98,13 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
               account={candidateAccount}
             />
           ) : undefined
+        }
+        trainingPanel={
+          <ApplicationTrainings
+            applicationId={application.id}
+            trainings={allTrainings.map((t) => ({ id: t.id, title: t.title, standard: t.standard }))}
+            progress={trainingProgress.map((p) => ({ trainingId: p.trainingId, title: p.training.title, status: p.status }))}
+          />
         }
         application={application}
         documents={documents}

@@ -10,7 +10,7 @@
  */
 
 import { redirect } from 'next/navigation'
-import { eq } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { logAuditEvent } from '@/lib/audit'
 import { dispatchWebhookEvent } from '@/lib/webhooks'
@@ -52,7 +52,15 @@ export async function submitPublicVacancyRequest(formData: FormData): Promise<vo
     redirect(`${redirectTo}?error=1`)
   }
 
-  let client = contactEmail ? (await db.select().from(clients).where(eq(clients.contactEmail, contactEmail)))[0] : undefined
+  // Een anonieme inzender mag nooit een aanvraag onder de naam van een bestaande client plaatsen (e-mailadressen
+  // zijn niet geheim). Alleen een eerdere publieke inzending van hetzelfde bedrijf (status 'prospect', zelfde naam
+  // en e-mail) wordt hergebruikt; anders ontstaat een nieuwe prospect die staff later kan koppelen of samenvoegen.
+  let client = (
+    await db
+      .select()
+      .from(clients)
+      .where(and(eq(clients.contactEmail, contactEmail), eq(clients.status, 'prospect'), sql`lower(${clients.name}) = ${companyName.toLowerCase()}`))
+  )[0]
 
   if (!client) {
     ;[client] = await db

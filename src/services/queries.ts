@@ -681,7 +681,7 @@ export async function listOnboardingProgress(applicationId: string) {
 
 export async function listOnboardingOverview() {
   return guarded<(ApplicationWithCandidate & { doneSteps: number; totalSteps: number })[]>([], async () => {
-    const totalSteps = (await db.select().from(onboardingStepTemplates)).length
+    const templates = await db.select({ companyId: onboardingStepTemplates.companyId }).from(onboardingStepTemplates)
 
     const apps = await db
       .select({ application: applications, candidate: candidates, company: companies })
@@ -703,7 +703,7 @@ export async function listOnboardingOverview() {
       candidate,
       company,
       doneSteps: doneMap.get(application.id) ?? 0,
-      totalSteps,
+      totalSteps: templates.filter((t) => t.companyId === null || t.companyId === application.companyId).length,
     }))
   })
 }
@@ -887,6 +887,10 @@ export async function getReportingStats(): Promise<ReportingStats> {
     const reachedByStatus = Object.fromEntries(reachedRows.map((r) => [r.status, r.value])) as Partial<
       Record<ApplicationStatus, number>
     >
+    // Oudere sollicitaties hebben geen 'new'-regel in de historie: iedere sollicitatie is ooit 'Nieuw' geweest.
+    const appRows = await db.select({ id: applications.id, createdAt: applications.createdAt }).from(applications)
+    const createdAtByApp = new Map(appRows.map((a) => [a.id, a.createdAt]))
+    reachedByStatus.new = appRows.length
     const funnel = FUNNEL_ORDER.map((status) => ({
       status,
       label: APPLICATION_STATUS_LABELS[status],
@@ -908,6 +912,14 @@ export async function getReportingStats(): Promise<ReportingStats> {
     let prevAt: Date | null = null
 
     for (const row of historyRows) {
+      if (row.applicationId !== prevAppId && row.toStatus !== 'new') {
+        // Eerste historieregel is niet 'new': de tijd in 'Nieuw' loopt vanaf het indienen van de sollicitatie.
+        const submittedAt = createdAtByApp.get(row.applicationId)
+        if (submittedAt) {
+          const days = (row.createdAt.getTime() - submittedAt.getTime()) / (1000 * 60 * 60 * 24)
+          if (days >= 0) durationsByStatus.set('new', [...(durationsByStatus.get('new') ?? []), days])
+        }
+      }
       if (row.applicationId === prevAppId && prevStatus && prevAt) {
         const days = (row.createdAt.getTime() - prevAt.getTime()) / (1000 * 60 * 60 * 24)
         if (days >= 0) {

@@ -4,6 +4,10 @@
  */
 
 import { NextResponse } from 'next/server'
+import { and, eq } from 'drizzle-orm'
+import { db } from '@/lib/db'
+import { logAuditEvent } from '@/lib/audit'
+import { payrollExportBatches } from '../../../../../drizzle/schema'
 import { requireSession } from '@/lib/auth'
 import { STAFF_ROLES } from '@/lib/roles'
 import { getPayrollBatchById, listPayrollBatchItems } from '@/services/queries'
@@ -11,7 +15,7 @@ import { toCsv } from '@/lib/csv'
 import { formatDate } from '@/lib/utils'
 
 export async function GET(_request: Request, { params }: { params: Promise<{ batchId: string }> }) {
-  await requireSession([...STAFF_ROLES])
+  const session = await requireSession([...STAFF_ROLES])
 
   const { batchId } = await params
   const batch = await getPayrollBatchById(batchId)
@@ -32,6 +36,15 @@ export async function GET(_request: Request, { params }: { params: Promise<{ bat
       app.externalEmployeeId ?? '',
     ])
   )
+
+  // Eerste download markeert de batch als geëxporteerd (herhaalde downloads laten de datum ongemoeid).
+  if (batch.status === 'pending') {
+    await db
+      .update(payrollExportBatches)
+      .set({ status: 'exported', completedAt: new Date() })
+      .where(and(eq(payrollExportBatches.id, batchId), eq(payrollExportBatches.status, 'pending')))
+    await logAuditEvent(session, 'payroll_batch_exported', { entityType: 'payroll_batch', entityId: batchId })
+  }
 
   return new Response(csv, {
     headers: {
