@@ -3,15 +3,14 @@
  * WAT:    Beheer van publieke API-sleutels voor /api/v1/* — alleen super_admin.
  */
 
-import { requireSession } from '@/lib/auth'
-import { SUPER_ADMIN_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { listApiKeys } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { ApiKeyManager } from '@/components/admin/ApiKeyManager'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 export default async function ApiKeysSettingsPage() {
-  const session = await requireSession([...SUPER_ADMIN_ROLES])
+  const session = await requireAccess('integrations', 'read')
   const apiKeys = await listApiKeys()
 
   return (

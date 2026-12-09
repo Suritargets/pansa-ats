@@ -18,6 +18,7 @@ import { buildSetPasswordLink, issueAuthToken } from '@/lib/auth-links'
 import { sendAuthLinkMail } from '@/lib/auth-mail'
 import { generateToken } from '@/lib/auth-tokens'
 import { logAuditEvent } from '@/lib/audit'
+import { requireAccess } from '@/lib/access'
 import { candidates, profiles } from '../../drizzle/schema'
 
 export type CandidateInviteResult = { error: string | null; link?: string; email?: string; created?: boolean }
@@ -29,6 +30,7 @@ const INVITE_ROLES = ['super_admin', 'hr_staff'] as const
 
 export async function inviteCandidateAccount(candidateId: string, applicationId?: string): Promise<CandidateInviteResult> {
   const session = await requireSession([...INVITE_ROLES])
+  await requireAccess('candidates', 'edit')
 
   try {
     const [candidate] = await db

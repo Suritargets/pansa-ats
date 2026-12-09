@@ -8,8 +8,7 @@
  */
 
 import { BarChart3, Download, Handshake, TrendingUp, UserPlus, Users } from 'lucide-react'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { getReportingStats, getReportsOverview } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { BarChart, DonutChart } from '@/components/admin/charts'
@@ -28,7 +27,7 @@ const STATUS_COLORS = {
 } as const
 
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('reports', 'read')
   const { year } = await searchParams
   const [overview, { funnel, avgTimeInStageDays }] = await Promise.all([
     getReportsOverview(year ? Number(year) : undefined),

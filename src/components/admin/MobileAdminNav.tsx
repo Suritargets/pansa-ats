@@ -15,8 +15,9 @@ import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Sidebar } from '@/components/admin/Sidebar'
 import type { UserRole } from '../../../drizzle/schema'
+import type { AccessLevel, AreaKey } from '@/lib/access-areas'
 
-export function MobileAdminNav({ role, openGroups, autoCollapse }: { role: UserRole; openGroups: string[]; autoCollapse: boolean }) {
+export function MobileAdminNav({ role, access, openGroups, autoCollapse }: { role: UserRole; access: Partial<Record<AreaKey, AccessLevel>>; openGroups: string[]; autoCollapse: boolean }) {
   const pathname = usePathname()
   const [openedAt, setOpenedAt] = useState<string | null>(null)
   const open = openedAt === pathname
@@ -32,7 +33,7 @@ export function MobileAdminNav({ role, openGroups, autoCollapse }: { role: UserR
             <SheetTitle>Menu</SheetTitle>
             <SheetDescription>Navigatie van Pansa ATS</SheetDescription>
           </SheetHeader>
-          <Sidebar role={role} initialCollapsed={false} initialOpenGroups={openGroups} initialAutoCollapse={autoCollapse} embedded />
+          <Sidebar role={role} access={access} initialCollapsed={false} initialOpenGroups={openGroups} initialAutoCollapse={autoCollapse} embedded />
         </SheetContent>
       </Sheet>
     </>

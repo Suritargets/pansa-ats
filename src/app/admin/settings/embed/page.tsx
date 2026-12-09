@@ -5,8 +5,7 @@
  */
 
 import { headers } from 'next/headers'
-import { requireSession } from '@/lib/auth'
-import { SUPER_ADMIN_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { EmbedSnippet } from '@/components/admin/EmbedSnippet'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -34,7 +33,7 @@ const EMBEDS = [
 ]
 
 export default async function EmbedSettingsPage() {
-  const session = await requireSession([...SUPER_ADMIN_ROLES])
+  const session = await requireAccess('integrations', 'read')
   const headerList = await headers()
   const host = headerList.get('host') ?? 'pansa-ats.vercel.app'
   const origin = `https://${host}`

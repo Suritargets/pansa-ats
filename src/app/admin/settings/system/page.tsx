@@ -5,8 +5,7 @@
 
 import Link from 'next/link'
 import { CheckCircle2, CircleAlert, TriangleAlert } from 'lucide-react'
-import { requireSession } from '@/lib/auth'
-import { SUPER_ADMIN_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { runHealthChecks, type HealthCheck, type HealthStatus } from '@/lib/system-health'
 import { AdminShell } from '@/components/admin/AdminShell'
 
@@ -19,7 +18,7 @@ const ICON: Record<HealthStatus, React.ReactNode> = {
 }
 
 export default async function SystemPage() {
-  const session = await requireSession([...SUPER_ADMIN_ROLES])
+  const session = await requireAccess('settings', 'read')
   const checks = await runHealthChecks()
   const groups = ['Instellingen', 'Database', 'Data'] as const
   const errors = checks.filter((c) => c.status === 'error').length

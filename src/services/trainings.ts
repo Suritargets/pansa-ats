@@ -8,13 +8,12 @@
 import { revalidatePath } from 'next/cache'
 import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { logAuditEvent } from '@/lib/audit'
 import { applications, candidateTrainingProgress, trainings, type TrainingProgressStatus } from '../../drizzle/schema'
 
 export async function createTraining(formData: FormData): Promise<void> {
-  await requireSession([...STAFF_ROLES])
+  await requireAccess('trainings', 'edit')
 
   const durationHours = String(formData.get('durationHours') ?? '').trim()
 
@@ -34,7 +33,7 @@ export async function setCandidateTrainingProgress(
   status: TrainingProgressStatus,
   score?: number
 ): Promise<{ error?: string }> {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('trainings', 'edit')
 
   const [application] = await db.select({ id: applications.id }).from(applications).where(eq(applications.id, applicationId))
   if (!application) return { error: 'Sollicitatie niet gevonden.' }

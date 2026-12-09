@@ -14,8 +14,7 @@
 import { generateObject } from 'ai'
 import { getGlobalAiSettings, isBudgetExhausted, recordAiUsage, resolveModel } from '@/lib/ai-assistant'
 import { z } from 'zod'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { SNIFFED_MIME, sniffFile, sniffFileType } from '@/lib/file-sniff'
 import { isAllowedDriveHost, resolveDriveShareLink } from '@/lib/drive-link'
 import type { ServiceResult } from '@/lib/service-result'
@@ -136,7 +135,7 @@ async function extractFromBytes(bytes: Uint8Array, mediaType: string): Promise<O
  */
 export async function extractRegistrationForm(file: File): Promise<ServiceResult<OcrExtractionResult>> {
   try {
-    await requireSession([...STAFF_ROLES])
+    await requireAccess('digitize', 'edit')
 
     if (file.size > MAX_SIZE_BYTES) {
       return { success: false, error: 'Bestand is te groot (max 10MB).' }
@@ -191,7 +190,7 @@ async function fetchAllowedUrl(url: string): Promise<Response> {
  */
 export async function extractRegistrationFormFromUrl(url: string): Promise<ServiceResult<OcrExtractionResult>> {
   try {
-    await requireSession([...STAFF_ROLES])
+    await requireAccess('digitize', 'edit')
 
     if (!isAllowedDriveHost(url)) {
       return { success: false, error: 'Alleen publiek gedeelde Google Drive-links worden ondersteund (https).' }

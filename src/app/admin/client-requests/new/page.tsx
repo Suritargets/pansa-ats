@@ -1,12 +1,11 @@
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAnyAccess } from '@/lib/access'
 import { listClients, listJobCategories } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { NewVacancyForm } from '@/components/admin/NewVacancyForm'
 
 export default async function NewVacancyPage() {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAnyAccess(['clientzone', 'marketing'], 'read')
   const [clients, categories] = await Promise.all([listClients(), listJobCategories()])
   return (
     <AdminShell session={session}>

@@ -6,8 +6,7 @@
 
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { listOnboardingOverview } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { PageHeader } from '@/components/admin/PageHeader'
@@ -18,7 +17,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { formatDate } from '@/lib/utils'
 
 export default async function OnboardingOverviewPage() {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('onboarding', 'read')
   const rows = await listOnboardingOverview()
 
   return (

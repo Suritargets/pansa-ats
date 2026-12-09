@@ -15,17 +15,20 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { setSidebarAutoCollapseAction, setSidebarCollapsedAction, setSidebarOpenGroupsAction } from '@/services/sidebar-actions'
-import { ADMIN_NAV } from '@/constants/nav'
+import { visibleAdminNav } from '@/constants/nav'
+import type { AccessLevel, AreaKey } from '@/lib/access-areas'
 import type { UserRole } from '../../../drizzle/schema'
 
 export function Sidebar({
   role,
+  access,
   initialCollapsed,
   initialOpenGroups,
   initialAutoCollapse = false,
   embedded = false,
 }: {
   role: UserRole
+  access: Partial<Record<AreaKey, AccessLevel>>
   initialCollapsed: boolean
   initialOpenGroups: string[]
   /** Automatisch inklappen: een groep openen sluit de andere; de groep met de huidige pagina blijft open. */
@@ -74,7 +77,7 @@ export function Sidebar({
     })
   }
 
-  const visibleGroups = ADMIN_NAV.filter((group) => !group.roles || group.roles.includes(role))
+  const visibleGroups = visibleAdminNav(access, role)
 
   return (
     <aside

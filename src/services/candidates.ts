@@ -10,8 +10,7 @@
 import { revalidatePath } from 'next/cache'
 import { desc, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { logAuditEvent } from '@/lib/audit'
 import { coiFromFormData } from '@/constants/coi'
 import {
@@ -38,7 +37,7 @@ export async function addEmergencyContact(
   applicationId: string,
   input: EmergencyContactInput
 ): Promise<void> {
-  await requireSession([...STAFF_ROLES])
+  await requireAccess('candidates', 'edit')
 
   await db.insert(emergencyContacts).values({
     candidateId,
@@ -53,7 +52,7 @@ export async function addEmergencyContact(
 }
 
 export async function removeEmergencyContact(id: string, applicationId: string): Promise<void> {
-  await requireSession([...STAFF_ROLES])
+  await requireAccess('candidates', 'edit')
   await db.delete(emergencyContacts).where(eq(emergencyContacts.id, id))
   revalidatePath(`/admin/applications/${applicationId}`)
 }
@@ -76,7 +75,7 @@ export async function updateCandidate(
   _prevState: UpdateCandidateState,
   formData: FormData
 ): Promise<UpdateCandidateState> {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('candidates', 'edit')
 
   const firstName = String(formData.get('firstName') ?? '').trim()
   const lastName = String(formData.get('lastName') ?? '').trim()
@@ -155,7 +154,7 @@ export interface CandidateApplicationSummary {
 // kandidaat te tonen bij welke bedrijven gesolliciteerd is + een link naar het CV per
 // sollicitatie (CV-huisstijl hangt af van het bedrijf, zie CandidateCv.tsx).
 export async function getApplicationsForCandidate(candidateId: string): Promise<CandidateApplicationSummary[]> {
-  await requireSession([...STAFF_ROLES])
+  await requireAccess('candidates', 'edit')
 
   const rows = await db
     .select({ application: applications, companyName: companies.name })

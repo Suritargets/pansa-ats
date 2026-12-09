@@ -9,8 +9,7 @@
 import { revalidatePath } from 'next/cache'
 import { and, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { onboardingProgress, type OnboardingStepStatus } from '../../drizzle/schema'
 
 export async function setOnboardingStepStatus(
@@ -19,7 +18,7 @@ export async function setOnboardingStepStatus(
   status: OnboardingStepStatus,
   notes?: string
 ): Promise<void> {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('onboarding', 'edit')
 
   await db
     .insert(onboardingProgress)
@@ -46,7 +45,7 @@ export async function setOnboardingStepStatus(
 }
 
 export async function clearOnboardingStep(applicationId: string, stepTemplateId: string): Promise<void> {
-  await requireSession([...STAFF_ROLES])
+  await requireAccess('onboarding', 'edit')
   await db
     .delete(onboardingProgress)
     .where(

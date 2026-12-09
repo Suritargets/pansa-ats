@@ -10,8 +10,7 @@
 import { revalidatePath } from 'next/cache'
 import { and, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { logAuditEvent } from '@/lib/audit'
 import { referenceChecks } from '../../drizzle/schema'
 import type { ServiceResult } from '@/lib/service-result'
@@ -40,7 +39,7 @@ export async function addReferenceCheck(
   input: ReferenceCheckInput
 ): Promise<ServiceResult<null>> {
   try {
-    const session = await requireSession([...STAFF_ROLES])
+    const session = await requireAccess('applications', 'edit')
 
     if (!input.refereeName?.trim() && !input.refereeCompany?.trim()) {
       return { success: false, error: 'Vul minimaal de naam of het bedrijf van de referent in.' }
@@ -83,7 +82,7 @@ export async function addReferenceCheck(
 }
 
 export async function deleteReferenceCheck(id: string, applicationId: string): Promise<void> {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('applications', 'edit')
   await db.delete(referenceChecks).where(and(eq(referenceChecks.id, id), eq(referenceChecks.applicationId, applicationId)))
   await logAuditEvent(session, 'reference_check_deleted', { entityType: 'application', entityId: applicationId })
   revalidatePath(`/admin/applications/${applicationId}`)

@@ -1,8 +1,7 @@
 import Link from 'next/link'
 import { Plus } from 'lucide-react'
 import { PageHeader } from '@/components/admin/PageHeader'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { listClients } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { ClientsTable } from '@/components/admin/ClientsTable'
@@ -10,7 +9,7 @@ import { ListSearchBox } from '@/components/admin/ListSearchBox'
 import { Button } from '@/components/ui/button'
 
 export default async function ClientsPage({ searchParams }: { searchParams: Promise<{ search?: string }> }) {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('clients', 'read')
   const { search } = await searchParams
   const clients = await listClients(search)
 

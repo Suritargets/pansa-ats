@@ -10,9 +10,8 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/auth'
+import { requireAccess } from '@/lib/access'
 import { logAuditEvent } from '@/lib/audit'
-import { STAFF_ROLES } from '@/lib/roles'
 import { parseDate } from '@/lib/import-fields'
 import { agreementKindEnum, agreementStatusEnum, serviceAgreements, type AgreementKind, type AgreementStatus } from '../../drizzle/schema'
 
@@ -65,7 +64,7 @@ function back(path: string, error: string): never {
 }
 
 export async function createAgreement(clientId: string, fd: FormData): Promise<void> {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('agreements', 'edit')
   const parsed = readFields(fd)
   if (!parsed.ok) back(`/admin/agreements/new?clientId=${clientId}`, parsed.error)
   const [row] = await db.insert(serviceAgreements).values({ ...parsed.values, clientId, createdBy: session.userId }).returning({ id: serviceAgreements.id })
@@ -75,7 +74,7 @@ export async function createAgreement(clientId: string, fd: FormData): Promise<v
 }
 
 export async function updateAgreement(id: string, fd: FormData): Promise<void> {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('agreements', 'edit')
   const parsed = readFields(fd)
   if (!parsed.ok) back(`/admin/agreements/${id}`, parsed.error)
   await db.update(serviceAgreements).set({ ...parsed.values, updatedAt: new Date() }).where(eq(serviceAgreements.id, id))
@@ -85,7 +84,7 @@ export async function updateAgreement(id: string, fd: FormData): Promise<void> {
 }
 
 export async function deleteAgreement(id: string): Promise<void> {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('agreements', 'edit')
   await db.delete(serviceAgreements).where(eq(serviceAgreements.id, id))
   await logAuditEvent(session, 'agreement_deleted', { entityType: 'service_agreement', entityId: id })
   revalidatePath('/admin/agreements')

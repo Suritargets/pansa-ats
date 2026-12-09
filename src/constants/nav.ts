@@ -43,6 +43,8 @@ import {
   Workflow,
 } from 'lucide-react'
 
+import type { AccessLevel, AreaKey } from '@/lib/access-areas'
+
 export interface NavItem {
   label: string
   href: string
@@ -167,3 +169,49 @@ export const CLIENT_TABS: PortalTab[] = [
   { label: 'Kandidaten', href: '/client/candidates', icon: 'candidates', protected: true },
   { label: 'Meer', href: '/client/more', icon: 'more', protected: true },
 ]
+
+/** Onderdeel (toegangsgebied) per menu-item; `null` = alleen super_admin (gebruikersbeheer). */
+const NAV_AREA: [string, AreaKey | null][] = [
+  ['/admin/dashboard', 'dashboard'],
+  ['/admin/reports', 'reports'],
+  ['/admin/candidates', 'candidates'],
+  ['/admin/clients', 'clients'],
+  ['/admin/suppliers', 'suppliers'],
+  ['/admin/agreements', 'agreements'],
+  ['/admin/validity', 'validity'],
+  ['/admin/applications', 'applications'],
+  ['/admin/digitize', 'digitize'],
+  ['/admin/client-requests', 'clientzone'],
+  ['/admin/client-shares', 'clientzone'],
+  ['/admin/marketing', 'marketing'],
+  ['/admin/onboarding', 'onboarding'],
+  ['/admin/contracts', 'contracts'],
+  ['/admin/trainings', 'trainings'],
+  ['/admin/export', 'export'],
+  ['/admin/import', 'import'],
+  ['/admin/settings/users', null],
+  ['/admin/settings/handleiding', 'help'],
+  ['/admin/werkwijze', 'help'],
+  ['/admin/settings/embed', 'integrations'],
+  ['/admin/settings/api-keys', 'integrations'],
+  ['/admin/settings/webhooks', 'integrations'],
+  ['/admin/settings/chat-kb', 'integrations'],
+  ['/admin/settings/mail', 'integrations'],
+  ['/admin/settings', 'settings'],
+]
+
+export function navAreaFor(href: string): AreaKey | null {
+  return NAV_AREA.find(([prefix]) => href === prefix || href.startsWith(prefix + '/'))?.[1] ?? null
+}
+
+/** Menu voor deze medewerker: alleen onderdelen met minstens leestoegang; gebruikersbeheer alleen voor super_admin. */
+export function visibleAdminNav(access: Partial<Record<AreaKey, AccessLevel>>, role: string): NavGroup[] {
+  return ADMIN_NAV.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => {
+      const area = navAreaFor(item.href)
+      if (area === null) return role === 'super_admin'
+      return (access[area] ?? 'none') !== 'none'
+    }),
+  })).filter((group) => group.items.length > 0)
+}

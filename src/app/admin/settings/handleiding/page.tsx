@@ -3,8 +3,7 @@
  * WAT:    Ingebouwde handleiding voor het hele systeem — per module uitgeklapt te lezen.
  */
 
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { AdminShell } from '@/components/admin/AdminShell'
 
 interface Section {
@@ -158,7 +157,7 @@ const SECTIONS: Section[] = [
 ]
 
 export default async function HandleidingPage() {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('help', 'read')
 
   return (
     <AdminShell session={session}>

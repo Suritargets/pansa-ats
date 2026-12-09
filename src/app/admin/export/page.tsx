@@ -1,11 +1,10 @@
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 export default async function GeneralExportPage() {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('export', 'read')
 
   return (
     <AdminShell session={session}>

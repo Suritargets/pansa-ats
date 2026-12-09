@@ -11,12 +11,12 @@
 import { revalidatePath } from 'next/cache'
 import { and, eq, notInArray, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { createUploadToken, getSession, requireSession, verifyUploadToken } from '@/lib/auth'
+import { createUploadToken, verifyUploadToken } from '@/lib/auth'
+import { checkAccess, requireAccess } from '@/lib/access'
 import { uploadDocument } from '@/lib/blob'
 import { logAuditEvent } from '@/lib/audit'
 import { dispatchWebhookEvent } from '@/lib/webhooks'
 import { enqueueMail } from '@/lib/mail'
-import { STAFF_ROLES } from '@/lib/roles'
 import { sanitizeCoi } from '@/constants/coi'
 import { SNIFFED_MIME, sanitizeFileName, sniffFile } from '@/lib/file-sniff'
 import { DUPLICATE_APPLICATION, type ServiceResult } from '@/lib/service-result'
@@ -150,7 +150,7 @@ export async function submitApplication(
   requireStaff = false
 ): Promise<ServiceResult<{ applicationId: string; candidateId: string; uploadToken: string; reusedCandidate: boolean }>> {
   try {
-    if (requireStaff) await requireSession([...STAFF_ROLES])
+    if (requireStaff) await requireAccess('applications', 'edit')
 
     // Dezelfde persoon solliciteert niet twee keer op dezelfde functie en krijgt geen tweede kandidaatdossier:
     // een bestaande kandidaat krijgt er alleen een nieuwe sollicitatie bij. De gegevens in het bestaande
@@ -297,8 +297,8 @@ export async function uploadApplicationDocument(
   uploadToken: string
 ): Promise<ServiceResult<{ path: string }>> {
   try {
-    const session = await getSession()
-    const isStaff = session ? STAFF_ROLES.includes(session.role as (typeof STAFF_ROLES)[number]) : false
+    const staffSession = await checkAccess('applications', 'edit')
+    const isStaff = !!staffSession
 
     if (!isStaff && !verifyUploadToken(applicationId, uploadToken)) {
       return { success: false, error: 'Niet geautoriseerd.' }
@@ -324,7 +324,7 @@ export async function uploadApplicationDocument(
       kind,
       storagePath: pathname,
       fileName,
-      uploadedBy: isStaff ? session!.userId : null,
+      uploadedBy: staffSession ? staffSession.userId : null,
     })
 
     return { success: true, data: { path: pathname } }
@@ -344,7 +344,7 @@ export async function updateApplicationStatus(
   note?: string
 ): Promise<ServiceResult<null>> {
   try {
-    const session = await requireSession([...STAFF_ROLES])
+    const session = await requireAccess('applications', 'edit')
 
     // De huidige status komt uit de database, niet van de client: zo kan een verouderd scherm of een
     // handmatig verstuurde aanroep geen stappen overslaan of een gesloten sollicitatie heropenen.

@@ -34,6 +34,7 @@ export const userRoleEnum = pgEnum('user_role', [
   'super_admin',
   'hr_staff',
   'recruiter',
+  'marketing',
   'client',
   'candidate',
 ])
@@ -1150,4 +1151,22 @@ export const candidatePhotos = pgTable('candidate_photos', {
   storagePath: text('storage_path').notNull(),
   updatedBy: uuid('updated_by').references(() => profiles.id),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+/**
+ * Toegangsregels per medewerker (staff): per onderdeel geen/lezen/bewerken, optioneel met een periode (van/tot).
+ * Geldt een regel op dit moment, dan wint die van het rol-standaard (zie lib/access.ts). Super admins zijn niet te beperken.
+ */
+export const staffAccessRules = pgTable('staff_access_rules', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  profileId: uuid('profile_id')
+    .notNull()
+    .references(() => profiles.id, { onDelete: 'cascade' }),
+  area: text('area').notNull(),
+  level: text('level').notNull(), // 'none' | 'read' | 'edit'
+  validFrom: timestamp('valid_from', { withTimezone: true }),
+  validUntil: timestamp('valid_until', { withTimezone: true }),
+  note: text('note'),
+  createdBy: uuid('created_by').references(() => profiles.id),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })

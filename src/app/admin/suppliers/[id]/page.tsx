@@ -1,6 +1,5 @@
 import { notFound } from 'next/navigation'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { getSupplierById } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { SupplierForm } from '@/components/admin/SupplierForm'
@@ -12,7 +11,7 @@ export default async function SupplierDetailPage({
   params: Promise<{ id: string }>
   searchParams: Promise<{ saved?: string }>
 }) {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('suppliers', 'read')
   const { id } = await params
   const { saved } = await searchParams
 

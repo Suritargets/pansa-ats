@@ -10,8 +10,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowRight, ExternalLink, FileText, Plus } from 'lucide-react'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { getCandidateById, listApplicationsForCandidate, listDocumentsForCandidate } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { Avatar } from '@/components/admin/Avatar'
@@ -36,7 +35,7 @@ function ageFromIso(iso: string | null): string | undefined {
 }
 
 export default async function CandidateProfilePage({ params }: { params: Promise<{ id: string }> }) {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('candidates', 'read')
   const { id } = await params
   const candidate = await getCandidateById(id)
   if (!candidate) notFound()

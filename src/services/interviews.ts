@@ -8,8 +8,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { interviews, type InterviewType } from '../../drizzle/schema'
 
 export interface InterviewQuestionAnswer {
@@ -27,7 +26,7 @@ export interface InterviewInput {
 }
 
 export async function addInterview(applicationId: string, input: InterviewInput): Promise<void> {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('applications', 'edit')
 
   const scores = (input.questions ?? []).map((q) => q.score).filter((s): s is number => typeof s === 'number')
   const totalScore = scores.length > 0 ? scores.reduce((a, b) => a + b, 0) : null

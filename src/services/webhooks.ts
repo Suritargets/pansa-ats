@@ -9,13 +9,12 @@ import { revalidatePath } from 'next/cache'
 import { randomBytes } from 'crypto'
 import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/auth'
+import { requireAccess } from '@/lib/access'
 import { logAuditEvent } from '@/lib/audit'
-import { SUPER_ADMIN_ROLES } from '@/lib/roles'
 import { webhookEndpoints, type WebhookEvent } from '../../drizzle/schema'
 
 export async function createWebhookEndpoint(formData: FormData): Promise<void> {
-  const session = await requireSession([...SUPER_ADMIN_ROLES])
+  const session = await requireAccess('integrations', 'edit')
 
   const name = String(formData.get('name') ?? '').trim()
   const url = String(formData.get('url') ?? '').trim()
@@ -33,14 +32,14 @@ export async function createWebhookEndpoint(formData: FormData): Promise<void> {
 }
 
 export async function toggleWebhookActive(id: string, active: boolean): Promise<void> {
-  const session = await requireSession([...SUPER_ADMIN_ROLES])
+  const session = await requireAccess('integrations', 'edit')
   await db.update(webhookEndpoints).set({ active }).where(eq(webhookEndpoints.id, id))
   await logAuditEvent(session, active ? 'webhook_activated' : 'webhook_deactivated', { entityType: 'webhook_endpoint', entityId: id })
   revalidatePath('/admin/settings/webhooks')
 }
 
 export async function deleteWebhookEndpoint(id: string): Promise<void> {
-  const session = await requireSession([...SUPER_ADMIN_ROLES])
+  const session = await requireAccess('integrations', 'edit')
   await db.delete(webhookEndpoints).where(eq(webhookEndpoints.id, id))
   await logAuditEvent(session, 'webhook_deleted', { entityType: 'webhook_endpoint', entityId: id })
   revalidatePath('/admin/settings/webhooks')

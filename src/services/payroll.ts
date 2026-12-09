@@ -10,12 +10,11 @@
 import { revalidatePath } from 'next/cache'
 import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { applications, payrollExportBatches, payrollExportItems } from '../../drizzle/schema'
 
 export async function createPayrollBatch(): Promise<void> {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('export', 'edit')
 
   const activeApplications = await db.select().from(applications).where(eq(applications.status, 'active'))
 

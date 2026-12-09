@@ -5,8 +5,7 @@
  *         Twee modi: één document, of meerdere documenten (bulk) achter elkaar.
  */
 
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { listCompanies, listJobCategories } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { DigitizeWorkspace } from '@/components/admin/DigitizeWorkspace'
@@ -14,7 +13,7 @@ import { BulkDigitizeWorkspace } from '@/components/admin/BulkDigitizeWorkspace'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 export default async function DigitizePage() {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('digitize', 'read')
   const [companies, jobCategories] = await Promise.all([listCompanies(), listJobCategories()])
 
   return (

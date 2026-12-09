@@ -9,8 +9,7 @@
 
 import Link from 'next/link'
 import { BarChart3, Building2, CalendarClock, ClipboardList, FileSignature, IdCard, Target, UserCheck, Users } from 'lucide-react'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { getDashboardOverview } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { BarChart, DonutChart, HorizontalBars, Sparkline } from '@/components/admin/charts'
@@ -34,7 +33,7 @@ const STATUS_COLORS: Record<ApplicationStatus, string> = {
 }
 
 export default async function AdminDashboardPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('dashboard', 'read')
   const { year } = await searchParams
   const data = await getDashboardOverview(year ? Number(year) : undefined)
   const { kpis, alerts } = data

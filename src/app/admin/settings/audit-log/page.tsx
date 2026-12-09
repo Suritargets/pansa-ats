@@ -3,8 +3,7 @@
  * WAT:    Audit-log viewer — laatste 200 events, filterbaar op action. Alleen super_admin.
  */
 
-import { requireSession } from '@/lib/auth'
-import { SUPER_ADMIN_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { listAuditLog } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { Input } from '@/components/ui/input'
@@ -14,7 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { formatDate } from '@/lib/utils'
 
 export default async function AuditLogPage({ searchParams }: { searchParams: Promise<{ action?: string }> }) {
-  const session = await requireSession([...SUPER_ADMIN_ROLES])
+  const session = await requireAccess('settings', 'read')
   const { action } = await searchParams
   const events = await listAuditLog({ action: action || undefined })
 

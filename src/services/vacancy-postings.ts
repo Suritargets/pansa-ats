@@ -10,9 +10,8 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/auth'
+import { requireAccess } from '@/lib/access'
 import { logAuditEvent } from '@/lib/audit'
-import { STAFF_ROLES } from '@/lib/roles'
 import { uploadVacancyImage } from '@/lib/blob'
 import { slugify, EMPLOYMENT_TYPES } from '@/lib/seo'
 import { clientVacancyRequests, jobCategories, vacancyPostings } from '../../drizzle/schema'
@@ -20,7 +19,7 @@ import { clientVacancyRequests, jobCategories, vacancyPostings } from '../../dri
 const text = (v: FormDataEntryValue | null, max: number) => String(v ?? '').trim().slice(0, max) || null
 
 export async function saveVacancyPosting(requestId: string, formData: FormData): Promise<{ error?: string }> {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('marketing', 'edit')
   const [request] = await db.select({ id: clientVacancyRequests.id }).from(clientVacancyRequests).where(eq(clientVacancyRequests.id, requestId))
   if (!request) return { error: 'Vacature niet gevonden.' }
 
@@ -89,7 +88,7 @@ export async function saveVacancyPosting(requestId: string, formData: FormData):
 
 /** HR plaatst zelf een vacature namens een client; status direct 'approved'. */
 export async function createAdminVacancy(formData: FormData): Promise<{ error?: string }> {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('marketing', 'edit')
   const clientId = String(formData.get('clientId') ?? '')
   if (!/^[0-9a-f-]{36}$/i.test(clientId)) return { error: 'Kies een client.' }
   const jobCategoryId = String(formData.get('jobCategoryId') ?? '').trim() || null

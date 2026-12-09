@@ -15,8 +15,8 @@ import { and, eq } from 'drizzle-orm'
 import { PORTAL_LANGS, type PortalLang } from '@/lib/portal-i18n'
 import { db } from '@/lib/db'
 import { requireSession } from '@/lib/auth'
+import { requireAccess } from '@/lib/access'
 import { logAuditEvent } from '@/lib/audit'
-import { STAFF_ROLES } from '@/lib/roles'
 import {
   clientCandidateShares,
   clientPortalSettings,
@@ -28,7 +28,7 @@ import {
 // --- Staff: profielen delen ---
 
 export async function shareApplicationWithClient(applicationId: string, clientId: string, languages?: string[]): Promise<void> {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('clientzone', 'edit')
 
   // HR kiest welke talen de klantzone voor deze client toont (minstens één; standaard Nederlands + Engels).
   if (languages) {
@@ -56,7 +56,7 @@ export async function shareApplicationWithClient(applicationId: string, clientId
 }
 
 export async function unshareApplication(shareId: string, applicationId: string): Promise<void> {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('clientzone', 'edit')
   await db.delete(clientCandidateShares).where(and(eq(clientCandidateShares.id, shareId), eq(clientCandidateShares.applicationId, applicationId)))
   await logAuditEvent(session, 'application_unshared', { entityType: 'application', entityId: applicationId })
   revalidatePath(`/admin/applications/${applicationId}`)
@@ -122,7 +122,7 @@ export async function createVacancyRequest(formData: FormData): Promise<void> {
 // --- Staff: vacature-aanvraag beoordelen ---
 
 export async function updateVacancyRequestStatus(id: string, status: VacancyRequestStatus): Promise<void> {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('clientzone', 'edit')
   await db.update(clientVacancyRequests).set({ status }).where(eq(clientVacancyRequests.id, id))
   await logAuditEvent(session, 'vacancy_request_status_changed', { entityType: 'client_vacancy_request', entityId: id, metadata: { status } })
   revalidatePath('/admin/client-requests')

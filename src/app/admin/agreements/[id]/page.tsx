@@ -5,8 +5,7 @@
 
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { getServiceAgreement } from '@/services/queries'
 import { deleteAgreement } from '@/services/agreements'
 import { AdminShell } from '@/components/admin/AdminShell'
@@ -24,7 +23,7 @@ export default async function AgreementDetailPage({
   params: Promise<{ id: string }>
   searchParams: Promise<{ saved?: string; error?: string }>
 }) {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('agreements', 'read')
   const { id } = await params
   const { saved, error } = await searchParams
   const agreement = await getServiceAgreement(id)

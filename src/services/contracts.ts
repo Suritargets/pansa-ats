@@ -10,8 +10,7 @@
 import { revalidatePath } from 'next/cache'
 import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { employmentContracts, type ContractStage, type ContractStatus } from '../../drizzle/schema'
 
 export interface ContractInput {
@@ -30,7 +29,7 @@ export interface ContractInput {
 }
 
 export async function addContract(applicationId: string, input: ContractInput): Promise<void> {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('contracts', 'edit')
 
   await db.insert(employmentContracts).values({
     applicationId,
@@ -58,7 +57,7 @@ export async function setContractStatus(
   applicationId: string,
   status: ContractStatus
 ): Promise<void> {
-  await requireSession([...STAFF_ROLES])
+  await requireAccess('contracts', 'edit')
 
   await db.update(employmentContracts).set({ status }).where(eq(employmentContracts.id, contractId))
 
@@ -72,7 +71,7 @@ export async function updateProbationNotes(
   week: 4 | 8,
   notes: string
 ): Promise<void> {
-  await requireSession([...STAFF_ROLES])
+  await requireAccess('contracts', 'edit')
 
   await db
     .update(employmentContracts)

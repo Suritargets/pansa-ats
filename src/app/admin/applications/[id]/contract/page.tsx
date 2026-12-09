@@ -9,8 +9,7 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, TriangleAlert } from 'lucide-react'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { getApplicationById, listContracts } from '@/services/queries'
 import { buildEmploymentContract, contractDurationMonths } from '@/constants/employment-contract-text'
 import { PrintButton } from '@/components/admin/PrintButton'
@@ -31,7 +30,7 @@ export default async function EmploymentContractPrintPage({
   params: Promise<{ id: string }>
   searchParams: Promise<{ contractId?: string }>
 }) {
-  await requireSession([...STAFF_ROLES])
+  await requireAccess('applications', 'read')
   const { id } = await params
   const { contractId } = await searchParams
 

@@ -1,6 +1,5 @@
 import Link from 'next/link'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { listSuppliers } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { SuppliersTable } from '@/components/admin/SuppliersTable'
@@ -8,7 +7,7 @@ import { ListSearchBox } from '@/components/admin/ListSearchBox'
 import { Button } from '@/components/ui/button'
 
 export default async function SuppliersPage({ searchParams }: { searchParams: Promise<{ search?: string }> }) {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('suppliers', 'read')
   const { search } = await searchParams
   const suppliers = await listSuppliers(search)
 

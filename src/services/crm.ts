@@ -11,8 +11,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { clients, suppliers, type ClientStatus, type SupplierKind } from '../../drizzle/schema'
 
 function readClientFields(formData: FormData) {
@@ -29,7 +28,7 @@ function readClientFields(formData: FormData) {
 }
 
 export async function createClient(formData: FormData): Promise<void> {
-  await requireSession([...STAFF_ROLES])
+  await requireAccess('clients', 'edit')
 
   const [row] = await db.insert(clients).values(readClientFields(formData)).returning({ id: clients.id })
 
@@ -38,7 +37,7 @@ export async function createClient(formData: FormData): Promise<void> {
 }
 
 export async function updateClient(id: string, formData: FormData): Promise<void> {
-  await requireSession([...STAFF_ROLES])
+  await requireAccess('clients', 'edit')
 
   await db
     .update(clients)
@@ -63,7 +62,7 @@ function readSupplierFields(formData: FormData) {
 }
 
 export async function createSupplier(formData: FormData): Promise<void> {
-  await requireSession([...STAFF_ROLES])
+  await requireAccess('suppliers', 'edit')
 
   const [row] = await db.insert(suppliers).values(readSupplierFields(formData)).returning({ id: suppliers.id })
 
@@ -72,7 +71,7 @@ export async function createSupplier(formData: FormData): Promise<void> {
 }
 
 export async function updateSupplier(id: string, formData: FormData): Promise<void> {
-  await requireSession([...STAFF_ROLES])
+  await requireAccess('suppliers', 'edit')
 
   await db
     .update(suppliers)

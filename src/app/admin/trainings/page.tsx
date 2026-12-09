@@ -1,6 +1,5 @@
 import Link from 'next/link'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { listAllTrainingProgress, listTrainings } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { TrainingForm } from '@/components/admin/TrainingForm'
@@ -16,7 +15,7 @@ const STATUS_LABELS: Record<TrainingProgressStatus, string> = {
 }
 
 export default async function TrainingsPage() {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('trainings', 'read')
   const [trainings, progress] = await Promise.all([listTrainings(), listAllTrainingProgress()])
 
   return (

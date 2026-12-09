@@ -1,5 +1,4 @@
-import { requireSession } from '@/lib/auth'
-import { SUPER_ADMIN_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { listAllJobCategories } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { JobCategoryForm } from '@/components/admin/JobCategoryForm'
@@ -8,7 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 export default async function JobCategoriesSettingsPage() {
-  const session = await requireSession([...SUPER_ADMIN_ROLES])
+  const session = await requireAccess('settings', 'read')
   const jobCategories = await listAllJobCategories()
 
   return (

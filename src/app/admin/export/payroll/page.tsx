@@ -1,5 +1,4 @@
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { listPayrollBatches } from '@/services/queries'
 import { createPayrollBatch } from '@/services/payroll'
 import { AdminShell } from '@/components/admin/AdminShell'
@@ -9,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { formatDate } from '@/lib/utils'
 
 export default async function PayrollExportPage() {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('export', 'read')
   const batches = await listPayrollBatches()
 
   return (

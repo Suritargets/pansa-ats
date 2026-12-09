@@ -9,8 +9,7 @@
 
 import { eq, ilike, or, sql, type SQL } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { registrationLabel } from '@/lib/registration'
 import { APPLICATION_STATUS_LABELS } from '@/types/database'
 import { applications, candidates, clients, suppliers } from '../../drizzle/schema'
@@ -33,7 +32,7 @@ function escapeLike(value: string): string {
 const LIMIT = 5
 
 export async function globalSearch(query: string): Promise<SearchResult[]> {
-  await requireSession([...STAFF_ROLES])
+  await requireAccess('candidates', 'read')
 
   const term = query.trim().slice(0, 100)
   if (term.length < 2) return []

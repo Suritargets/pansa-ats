@@ -3,13 +3,12 @@
  * WAT:    Import data: kandidaten, klanten en leveranciers uit CSV of Excel (staff).
  */
 
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { ImportWizard } from '@/components/admin/ImportWizard'
 
 export default async function ImportPage() {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('import', 'read')
 
   return (
     <AdminShell session={session}>

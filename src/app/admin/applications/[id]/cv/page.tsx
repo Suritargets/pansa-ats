@@ -6,15 +6,14 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { getApplicationById, listContracts } from '@/services/queries'
 import { CandidateCv } from '@/components/admin/CandidateCv'
 import { PrintButton } from '@/components/admin/PrintButton'
 import { Button } from '@/components/ui/button'
 
 export default async function CandidateCvPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireSession([...STAFF_ROLES])
+  await requireAccess('applications', 'read')
   const { id } = await params
 
   const application = await getApplicationById(id)

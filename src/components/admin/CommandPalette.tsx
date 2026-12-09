@@ -30,7 +30,8 @@ import {
   Banknote,
   type LucideIcon,
 } from 'lucide-react'
-import { ADMIN_NAV } from '@/constants/nav'
+import { visibleAdminNav } from '@/constants/nav'
+import type { AccessLevel, AreaKey } from '@/lib/access-areas'
 import { globalSearch, type SearchResult } from '@/services/search'
 import { cn } from '@/lib/utils'
 import type { UserRole } from '@/types/database'
@@ -90,7 +91,7 @@ const ALT_HOTKEYS = new Map(
 )
 const DIGIT_HOTKEYS = new Map(ACTIONS.filter((a) => a.hotkey && /^\d$/.test(a.hotkey)).map((a) => [a.hotkey!, a.href]))
 
-export function CommandPalette({ role }: { role: UserRole }) {
+export function CommandPalette({ role, access }: { role: UserRole; access: Partial<Record<AreaKey, AccessLevel>> }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -106,7 +107,7 @@ export function CommandPalette({ role }: { role: UserRole }) {
 
   const navItems: PaletteItem[] = useMemo(() => {
     const actionHrefs = new Set(ACTIONS.map((a) => a.href))
-    return ADMIN_NAV.filter((group) => !group.roles || group.roles.includes(role))
+    return visibleAdminNav(access, role)
       .flatMap((group) =>
         group.items.map((item) => ({
           id: `nav-${item.href}`,
@@ -118,7 +119,7 @@ export function CommandPalette({ role }: { role: UserRole }) {
         }))
       )
       .filter((item) => !actionHrefs.has(item.href))
-  }, [role])
+  }, [role, access])
 
   const close = useCallback(() => setOpen(false), [])
 

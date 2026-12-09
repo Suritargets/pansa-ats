@@ -3,15 +3,14 @@
  * WAT:    Bulk-import van kandidaten via CSV (staff).
  */
 
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { listCompanies, listJobCategories } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { CandidateImportForm } from '@/components/admin/CandidateImportForm'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 export default async function CandidateImportPage() {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('candidates', 'read')
   const [companies, jobCategories] = await Promise.all([listCompanies(), listJobCategories()])
 
   return (

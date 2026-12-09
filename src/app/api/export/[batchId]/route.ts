@@ -8,14 +8,13 @@ import { and, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { logAuditEvent } from '@/lib/audit'
 import { payrollExportBatches } from '../../../../../drizzle/schema'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { getPayrollBatchById, listPayrollBatchItems } from '@/services/queries'
 import { toCsv } from '@/lib/csv'
 import { formatDate } from '@/lib/utils'
 
 export async function GET(_request: Request, { params }: { params: Promise<{ batchId: string }> }) {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('export', 'read')
 
   const { batchId } = await params
   const batch = await getPayrollBatchById(batchId)

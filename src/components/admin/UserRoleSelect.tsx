@@ -10,6 +10,7 @@ const ROLE_LABELS: Record<UserRole, string> = {
   super_admin: 'Super admin',
   hr_staff: 'HR-medewerker',
   recruiter: 'Recruiter',
+  marketing: 'Marketing',
   client: 'Client (portal)',
   candidate: 'Kandidaat (portal)',
 }

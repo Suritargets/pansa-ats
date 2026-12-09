@@ -7,13 +7,18 @@
 
 import { NextResponse } from 'next/server'
 import { requireSession } from '@/lib/auth'
+import { checkAccess } from '@/lib/access'
 import { readDocument } from '@/lib/blob'
 import { getDocumentById, getDocumentByIdScoped } from '@/services/queries'
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   // Staff leest elk document; een kandidaat alleen documenten van zijn eigen sollicitaties
   // (scope komt uit de sessie, nooit uit de URL).
-  const session = await requireSession(['super_admin', 'hr_staff', 'recruiter', 'candidate'])
+  const session = await requireSession(['super_admin', 'hr_staff', 'recruiter', 'marketing', 'candidate'])
+
+  if (session.role !== 'candidate' && !(await checkAccess('applications', 'read')) && !(await checkAccess('candidates', 'read'))) {
+    return NextResponse.json({ error: 'Geen toegang.' }, { status: 403 })
+  }
 
   const { id } = await params
   const doc =

@@ -3,8 +3,7 @@
  * WAT:    Streamt alle sollicitaties/kandidaten als CSV — geen batch, geen opslag.
  */
 
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { listActiveApplicationsForExport } from '@/services/queries'
 import { toCsv } from '@/lib/csv'
 import { formatDate } from '@/lib/utils'
@@ -12,7 +11,7 @@ import { coiSummaryLines } from '@/constants/coi'
 import { registrationLabel } from '@/lib/registration'
 
 export async function GET() {
-  await requireSession([...STAFF_ROLES])
+  await requireAccess('export', 'read')
 
   const applications = await listActiveApplicationsForExport()
 

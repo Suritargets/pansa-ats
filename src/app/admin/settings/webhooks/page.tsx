@@ -3,8 +3,7 @@
  * WAT:    Beheer van uitgaande webhook-endpoints — alleen super_admin.
  */
 
-import { requireSession } from '@/lib/auth'
-import { SUPER_ADMIN_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { listWebhookEndpoints } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { WebhookForm } from '@/components/admin/WebhookForm'
@@ -20,7 +19,7 @@ const EVENT_LABELS: Record<WebhookEvent, string> = {
 }
 
 export default async function WebhooksSettingsPage() {
-  const session = await requireSession([...SUPER_ADMIN_ROLES])
+  const session = await requireAccess('integrations', 'read')
   const webhooks = await listWebhookEndpoints()
 
   return (

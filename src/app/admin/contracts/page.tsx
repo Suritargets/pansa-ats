@@ -8,8 +8,7 @@
  */
 
 import Link from 'next/link'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { listContractsForMonitoring } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { PageHeader } from '@/components/admin/PageHeader'
@@ -45,7 +44,7 @@ const LEVEL_VARIANT: Record<ExpiryLevel, 'destructive' | 'secondary' | 'outline'
 }
 
 export default async function ContractsMonitorPage() {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('contracts', 'read')
   const rows = await listContractsForMonitoring()
 
   // Contracten zonder einddatum (bv. vast) onderaan; verder oplopend op einddatum.

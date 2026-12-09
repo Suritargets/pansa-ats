@@ -6,8 +6,7 @@
 
 import Link from 'next/link'
 import { Plus } from 'lucide-react'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { listClients, listServiceAgreements } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { PageHeader } from '@/components/admin/PageHeader'
@@ -20,7 +19,7 @@ import { describeDays } from '@/lib/contract-monitor'
 const FILTERS: (AgreementState | 'all')[] = ['all', 'notice', 'expired', 'running', 'open_ended', 'draft', 'cancelled']
 
 export default async function AgreementsPage({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('agreements', 'read')
   const { state } = await searchParams
   const [agreements, clients] = await Promise.all([listServiceAgreements(), listClients()])
 

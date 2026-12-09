@@ -9,6 +9,7 @@ import Link from 'next/link'
 import { Globe, LogOut } from 'lucide-react'
 import { LogoMark } from '@/components/landing/LogoMark'
 import { logoSrc } from '@/components/landing/PublicShell'
+import { getAccessMap } from '@/lib/access'
 import { listAdminNotifications } from '@/services/queries'
 import { NotificationDrawer } from '@/components/admin/NotificationDrawer'
 import { Button } from '@/components/ui/button'
@@ -24,6 +25,7 @@ const ROLE_LABELS: Record<string, string> = {
   super_admin: 'Beheerder',
   hr_staff: 'HR-medewerker',
   recruiter: 'Recruiter',
+  marketing: 'Marketing',
 }
 
 function initials(fullName: string): string {
@@ -32,22 +34,23 @@ function initials(fullName: string): string {
 }
 
 export async function AdminShell({ session, children }: { session: SessionData; children: React.ReactNode }) {
+  const access = await getAccessMap(session)
   const [collapsed, openGroups, autoCollapse, notifications] = await Promise.all([
     getSidebarCollapsed(),
     getSidebarOpenGroups(),
     getSidebarAutoCollapse(),
-    listAdminNotifications(session.role),
+    access.applications === 'none' ? Promise.resolve([]) : listAdminNotifications(session.role),
   ])
   const logo = logoSrc()
 
   return (
     <div className="flex min-h-screen bg-canvas">
       <div data-tour="admin-sidebar" className="sticky top-0 hidden h-screen self-start lg:flex">
-        <Sidebar role={session.role} initialCollapsed={collapsed} initialOpenGroups={openGroups} initialAutoCollapse={autoCollapse} />
+        <Sidebar role={session.role} access={access} initialCollapsed={collapsed} initialOpenGroups={openGroups} initialAutoCollapse={autoCollapse} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-2 border-b border-border bg-card px-3 py-3 sm:gap-4 sm:px-6">
-          <span data-tour="admin-menu" className="contents"><MobileAdminNav role={session.role} openGroups={openGroups} autoCollapse={autoCollapse} /></span>
+          <span data-tour="admin-menu" className="contents"><MobileAdminNav role={session.role} access={access} openGroups={openGroups} autoCollapse={autoCollapse} /></span>
           <Link href="/admin/dashboard" className="hidden shrink-0 items-center gap-3 lg:flex">
             <LogoMark src={logo} size={44} />
             <span className="font-heading text-xl leading-none font-semibold tracking-wide text-foreground">
@@ -61,7 +64,7 @@ export async function AdminShell({ session, children }: { session: SessionData; 
             </span>
           </Link>
           <div data-tour="admin-search" className="min-w-0 flex-1">
-            <CommandPalette role={session.role} />
+            <CommandPalette role={session.role} access={access} />
           </div>
           <div className="flex shrink-0 items-center gap-3">
             <ProductTour id="admin" />

@@ -9,8 +9,7 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { loadDossierData } from '@/services/dossier'
 import { PrintButton } from '@/components/admin/PrintButton'
 import { Button } from '@/components/ui/button'
@@ -18,7 +17,7 @@ import { formatDate } from '@/lib/utils'
 import { registrationLabel } from '@/lib/registration'
 
 export default async function DossierIndexPrintPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireSession([...STAFF_ROLES])
+  await requireAccess('applications', 'read')
   const { id } = await params
 
   const data = await loadDossierData(id)

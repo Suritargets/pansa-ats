@@ -1,13 +1,12 @@
 import Link from 'next/link'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { listAllShares } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatDate } from '@/lib/utils'
 
 export default async function ClientSharesPage() {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('clientzone', 'read')
   const shares = await listAllShares()
 
   return (

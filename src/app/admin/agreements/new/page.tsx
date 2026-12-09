@@ -3,8 +3,7 @@
  * WAT:    Nieuwe dienstverlenings-overeenkomst. De klant kies je bovenaan (komt mee in de URL), daarna het formulier.
  */
 
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { listClients } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { AgreementForm } from '@/components/admin/AgreementForm'
@@ -13,7 +12,7 @@ const selectClasses =
   'h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
 
 export default async function NewAgreementPage({ searchParams }: { searchParams: Promise<{ clientId?: string; error?: string }> }) {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('agreements', 'read')
   const { clientId, error } = await searchParams
   const clients = await listClients()
   const client = clients.find((c) => c.id === clientId) ?? clients[0]

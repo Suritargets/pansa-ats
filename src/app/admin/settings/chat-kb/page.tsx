@@ -10,8 +10,7 @@
 import Link from 'next/link'
 import { desc, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/auth'
-import { SUPER_ADMIN_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { listChatKbEntries } from '@/services/queries'
 import { importHrStarterKnowledge } from '@/services/chat-kb'
 import { createAiExample, saveAssistantInstructions } from '@/services/ai-training'
@@ -58,7 +57,7 @@ function shorten(text: string | null, max = 140): string {
 }
 
 export default async function ChatKbSettingsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  const session = await requireSession([...SUPER_ADMIN_ROLES])
+  const session = await requireAccess('integrations', 'read')
   const { tab: tabParam } = await searchParams
   const tab: TabId = TABS.some((t) => t.id === tabParam) ? (tabParam as TabId) : 'knowledge'
 

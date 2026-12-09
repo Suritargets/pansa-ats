@@ -10,9 +10,8 @@ import { revalidatePath } from 'next/cache'
 import { generateText } from 'ai'
 import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/auth'
+import { requireAccess } from '@/lib/access'
 import { logAuditEvent } from '@/lib/audit'
-import { SUPER_ADMIN_ROLES } from '@/lib/roles'
 import { getGlobalAiSettings, isAllowedModel, isAssistant, loadAssistantConfig, recordAiUsage, resolveModel } from '@/lib/ai-assistant'
 import { aiAssistantSettings, aiChatLog, aiExamples, aiGlobalSettings } from '../../drizzle/schema'
 
@@ -20,7 +19,7 @@ const PATH = '/admin/settings/chat-kb'
 const MAX_INSTRUCTIONS = 6000
 
 export async function saveAssistantInstructions(formData: FormData): Promise<void> {
-  const session = await requireSession([...SUPER_ADMIN_ROLES])
+  const session = await requireAccess('integrations', 'edit')
   const assistant = String(formData.get('assistant') ?? '')
   if (!isAssistant(assistant)) return
 
@@ -35,7 +34,7 @@ export async function saveAssistantInstructions(formData: FormData): Promise<voi
 
 /** Modellen per assistent, OCR-model, temperatuur en maandbudget in één keer. */
 export async function saveAiLimits(formData: FormData): Promise<void> {
-  const session = await requireSession([...SUPER_ADMIN_ROLES])
+  const session = await requireAccess('integrations', 'edit')
 
   for (const assistant of ['public', 'hr'] as const) {
     const raw = String(formData.get(`model-${assistant}`) ?? '')
@@ -80,7 +79,7 @@ export type ConnectionTestResult = { ok: true; results: ModelTestResult[] } | { 
 
 /** Test elk ingesteld model (HR, website, OCR) met één minimale aanroep, zodat een verkeerd model-ID meteen opvalt. */
 export async function testAiConnection(): Promise<ConnectionTestResult> {
-  await requireSession([...SUPER_ADMIN_ROLES])
+  await requireAccess('integrations', 'edit')
   try {
     const [hr, pub, global] = await Promise.all([loadAssistantConfig('hr'), loadAssistantConfig('public'), getGlobalAiSettings()])
     const targets = new Map<string, string[]>()
@@ -111,7 +110,7 @@ export async function testAiConnection(): Promise<ConnectionTestResult> {
 }
 
 export async function createAiExample(formData: FormData): Promise<void> {
-  const session = await requireSession([...SUPER_ADMIN_ROLES])
+  const session = await requireAccess('integrations', 'edit')
   const assistant = String(formData.get('assistant') ?? '')
   const question = String(formData.get('question') ?? '').trim()
   const answer = String(formData.get('answer') ?? '').trim()
@@ -123,13 +122,13 @@ export async function createAiExample(formData: FormData): Promise<void> {
 }
 
 export async function toggleAiExample(id: string, active: boolean): Promise<void> {
-  await requireSession([...SUPER_ADMIN_ROLES])
+  await requireAccess('integrations', 'edit')
   await db.update(aiExamples).set({ active }).where(eq(aiExamples.id, id))
   revalidatePath(PATH)
 }
 
 export async function deleteAiExample(id: string): Promise<void> {
-  const session = await requireSession([...SUPER_ADMIN_ROLES])
+  const session = await requireAccess('integrations', 'edit')
   await db.delete(aiExamples).where(eq(aiExamples.id, id))
   await logAuditEvent(session, 'ai_example_deleted', { entityType: 'ai_example', entityId: id })
   revalidatePath(PATH)
@@ -137,7 +136,7 @@ export async function deleteAiExample(id: string): Promise<void> {
 
 /** Beoordeel een antwoord (1 = goed, -1 = fout) en leg eventueel het gewenste antwoord vast. */
 export async function rateAiAnswer(logId: string, rating: 1 | -1, note?: string): Promise<void> {
-  await requireSession([...SUPER_ADMIN_ROLES])
+  await requireAccess('integrations', 'edit')
   const cleanNote = note?.trim().slice(0, 4000) || null
   await db.update(aiChatLog).set({ rating, note: cleanNote }).where(eq(aiChatLog.id, logId))
   revalidatePath(PATH)
@@ -145,7 +144,7 @@ export async function rateAiAnswer(logId: string, rating: 1 | -1, note?: string)
 
 /** Maak van een beoordeeld gesprek (met het gewenste antwoord) een voorbeeldantwoord. */
 export async function promoteLogToExample(logId: string): Promise<void> {
-  const session = await requireSession([...SUPER_ADMIN_ROLES])
+  const session = await requireAccess('integrations', 'edit')
   const [row] = await db.select().from(aiChatLog).where(eq(aiChatLog.id, logId))
   if (!row || !isAssistant(row.assistant)) return
   const answer = (row.note?.trim() || row.answer?.trim()) ?? ''

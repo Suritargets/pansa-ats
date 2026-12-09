@@ -6,8 +6,7 @@
  */
 
 import Link from 'next/link'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { listContractsForMonitoring, listServiceAgreements } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { PageHeader } from '@/components/admin/PageHeader'
@@ -30,7 +29,7 @@ interface Item {
 }
 
 export default async function ValidityPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('validity', 'read')
   const { days } = await searchParams
   const window = WINDOWS.find((w) => String(w) === days) ?? 60
   const [agreements, contracts] = await Promise.all([listServiceAgreements(), listContractsForMonitoring()])

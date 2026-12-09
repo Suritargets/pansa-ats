@@ -1,6 +1,5 @@
 import { notFound } from 'next/navigation'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import Link from 'next/link'
 import { getClientById, listServiceAgreements } from '@/services/queries'
 import { AgreementStateBadge } from '@/components/admin/AgreementStateBadge'
@@ -16,7 +15,7 @@ export default async function ClientDetailPage({
   params: Promise<{ id: string }>
   searchParams: Promise<{ saved?: string }>
 }) {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('clients', 'read')
   const { id } = await params
   const { saved } = await searchParams
 

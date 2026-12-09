@@ -7,8 +7,8 @@ import { CandidatePhotoControl } from '@/components/admin/CandidatePhotoControl'
 import { ApplicationTrainings } from '@/components/admin/ApplicationTrainings'
 import { getClientLanguageSettings } from '@/lib/portal-lang'
 import { notFound } from 'next/navigation'
-import { requireSession } from '@/lib/auth'
-import { PHOTO_ROLES, STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
+import { PHOTO_ROLES } from '@/lib/roles'
 import {
   getApplicationById,
   listApplicationDocuments,
@@ -33,7 +33,7 @@ import { ProfileSketch } from '@/components/admin/ProfileSketch'
 import { CandidateAccountPanel } from '@/components/admin/CandidateAccountPanel'
 
 export default async function ApplicationDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('applications', 'read')
   const { id } = await params
 
   const application = await getApplicationById(id)

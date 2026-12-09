@@ -8,13 +8,12 @@
 import { revalidatePath } from 'next/cache'
 import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/auth'
+import { requireAccess } from '@/lib/access'
 import { logAuditEvent } from '@/lib/audit'
-import { SUPER_ADMIN_ROLES } from '@/lib/roles'
 import { chatKbEntries } from '../../drizzle/schema'
 
 export async function createChatKbEntry(formData: FormData): Promise<void> {
-  const session = await requireSession([...SUPER_ADMIN_ROLES])
+  const session = await requireAccess('integrations', 'edit')
 
   const topic = String(formData.get('topic') ?? '').trim()
   const content = String(formData.get('content') ?? '').trim()
@@ -31,13 +30,13 @@ export async function createChatKbEntry(formData: FormData): Promise<void> {
 }
 
 export async function toggleChatKbEntryActive(id: string, active: boolean): Promise<void> {
-  await requireSession([...SUPER_ADMIN_ROLES])
+  await requireAccess('integrations', 'edit')
   await db.update(chatKbEntries).set({ active }).where(eq(chatKbEntries.id, id))
   revalidatePath('/admin/settings/chat-kb')
 }
 
 export async function deleteChatKbEntry(id: string): Promise<void> {
-  const session = await requireSession([...SUPER_ADMIN_ROLES])
+  const session = await requireAccess('integrations', 'edit')
   await db.delete(chatKbEntries).where(eq(chatKbEntries.id, id))
   await logAuditEvent(session, 'chat_kb_entry_deleted', { entityType: 'chat_kb_entry', entityId: id })
   revalidatePath('/admin/settings/chat-kb')
@@ -76,7 +75,7 @@ const HR_STARTER_ENTRIES: { topic: string; content: string }[] = [
 ]
 
 export async function importHrStarterKnowledge(): Promise<void> {
-  const session = await requireSession([...SUPER_ADMIN_ROLES])
+  const session = await requireAccess('integrations', 'edit')
   const existing = await db.select({ topic: chatKbEntries.topic }).from(chatKbEntries)
   const have = new Set(existing.map((e) => e.topic))
   const toAdd = HR_STARTER_ENTRIES.filter((e) => !have.has(e.topic))

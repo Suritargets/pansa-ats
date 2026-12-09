@@ -1,7 +1,6 @@
 import Link from 'next/link'
 import { Plus } from 'lucide-react'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { listVacanciesForMarketing } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { PageHeader } from '@/components/admin/PageHeader'
@@ -12,7 +11,7 @@ import { formatDate } from '@/lib/utils'
 import { PHASE_LABELS, seoChecks, seoScore, siteUrl, vacancyPhase } from '@/lib/seo'
 
 export default async function MarketingPage() {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('marketing', 'read')
   const rows = await listVacanciesForMarketing()
   const base = siteUrl()
 

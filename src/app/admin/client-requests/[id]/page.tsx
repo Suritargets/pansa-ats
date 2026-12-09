@@ -1,8 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ChevronLeft, ExternalLink } from 'lucide-react'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAnyAccess } from '@/lib/access'
 import { getVacancyRequestDetail } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { PageHeader } from '@/components/admin/PageHeader'
@@ -18,7 +17,7 @@ import { branchePhoto } from '@/constants/photos'
 const STATUS_LABELS = { submitted: 'Verstuurd', reviewing: 'In behandeling', approved: 'Goedgekeurd', fulfilled: 'Vervuld', rejected: 'Afgewezen' } as const
 
 export default async function VacancyAdminDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAnyAccess(['clientzone', 'marketing'], 'read')
   const { id } = await params
   const vacancy = await getVacancyRequestDetail(id)
   if (!vacancy) notFound()

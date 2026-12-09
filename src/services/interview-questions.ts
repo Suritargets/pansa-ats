@@ -10,8 +10,7 @@
 import { revalidatePath } from 'next/cache'
 import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/auth'
-import { SUPER_ADMIN_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { interviewQuestions, type InterviewType } from '../../drizzle/schema'
 
 function readFields(formData: FormData) {
@@ -25,19 +24,19 @@ function readFields(formData: FormData) {
 }
 
 export async function createInterviewQuestion(formData: FormData): Promise<void> {
-  await requireSession([...SUPER_ADMIN_ROLES])
+  await requireAccess('settings', 'edit')
   await db.insert(interviewQuestions).values(readFields(formData))
   revalidatePath('/admin/settings/interview-questions')
 }
 
 export async function updateInterviewQuestion(id: string, formData: FormData): Promise<void> {
-  await requireSession([...SUPER_ADMIN_ROLES])
+  await requireAccess('settings', 'edit')
   await db.update(interviewQuestions).set(readFields(formData)).where(eq(interviewQuestions.id, id))
   revalidatePath('/admin/settings/interview-questions')
 }
 
 export async function toggleInterviewQuestionActive(id: string, active: boolean): Promise<void> {
-  await requireSession([...SUPER_ADMIN_ROLES])
+  await requireAccess('settings', 'edit')
   await db.update(interviewQuestions).set({ active }).where(eq(interviewQuestions.id, id))
   revalidatePath('/admin/settings/interview-questions')
 }

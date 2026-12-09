@@ -1,8 +1,8 @@
 import Link from 'next/link'
 import { Code2, Plus } from 'lucide-react'
 import { PageHeader } from '@/components/admin/PageHeader'
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES, SUPER_ADMIN_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
+import { SUPER_ADMIN_ROLES } from '@/lib/roles'
 import { listVacancyRequests } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { VacancyRequestActions } from '@/components/admin/VacancyRequestActions'
@@ -22,7 +22,7 @@ const STATUS_LABELS: Record<VacancyRequestStatus, string> = {
 }
 
 export default async function ClientRequestsAdminPage({ searchParams }: { searchParams: Promise<{ search?: string }> }) {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('clientzone', 'read')
   const { search } = await searchParams
   const requests = await listVacancyRequests(search)
 

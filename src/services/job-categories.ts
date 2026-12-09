@@ -9,8 +9,7 @@
 import { revalidatePath } from 'next/cache'
 import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/auth'
-import { SUPER_ADMIN_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { jobCategories, type JobBranche, type JobLevel } from '../../drizzle/schema'
 
 function readFields(formData: FormData) {
@@ -23,19 +22,19 @@ function readFields(formData: FormData) {
 }
 
 export async function createJobCategory(formData: FormData): Promise<void> {
-  await requireSession([...SUPER_ADMIN_ROLES])
+  await requireAccess('settings', 'edit')
   await db.insert(jobCategories).values(readFields(formData))
   revalidatePath('/admin/settings/job-categories')
 }
 
 export async function updateJobCategory(id: string, formData: FormData): Promise<void> {
-  await requireSession([...SUPER_ADMIN_ROLES])
+  await requireAccess('settings', 'edit')
   await db.update(jobCategories).set(readFields(formData)).where(eq(jobCategories.id, id))
   revalidatePath('/admin/settings/job-categories')
 }
 
 export async function toggleJobCategoryActive(id: string, active: boolean): Promise<void> {
-  await requireSession([...SUPER_ADMIN_ROLES])
+  await requireAccess('settings', 'edit')
   await db.update(jobCategories).set({ active }).where(eq(jobCategories.id, id))
   revalidatePath('/admin/settings/job-categories')
 }

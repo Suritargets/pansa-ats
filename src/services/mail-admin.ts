@@ -10,9 +10,8 @@
 import { revalidatePath } from 'next/cache'
 import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/auth'
+import { requireAccess } from '@/lib/access'
 import { logAuditEvent } from '@/lib/audit'
-import { SUPER_ADMIN_ROLES } from '@/lib/roles'
 import { enqueueMail, isMailConfigured, processOutbox, retryMail } from '@/lib/mail'
 import { isPlausibleEmail } from '@/lib/mail-core'
 import { mailOutbox } from '../../drizzle/schema'
@@ -20,7 +19,7 @@ import { mailOutbox } from '../../drizzle/schema'
 export type TestMailState = { error: string | null; success?: string | null }
 
 export async function retryMailAction(id: string): Promise<{ error: string | null }> {
-  const session = await requireSession([...SUPER_ADMIN_ROLES])
+  const session = await requireAccess('integrations', 'edit')
   if (!isMailConfigured()) return { error: 'SMTP is niet ingesteld. Zet SMTP_HOST en SMTP_FROM in Vercel.' }
   const queued = await retryMail(id)
   if (!queued) return { error: 'Deze mail kan niet opnieuw worden verstuurd (geen inhoud meer of al in behandeling).' }
@@ -30,7 +29,7 @@ export async function retryMailAction(id: string): Promise<{ error: string | nul
 }
 
 export async function sendTestMail(_prev: TestMailState, formData: FormData): Promise<TestMailState> {
-  const session = await requireSession([...SUPER_ADMIN_ROLES])
+  const session = await requireAccess('integrations', 'edit')
   if (!isMailConfigured()) return { error: 'SMTP is niet ingesteld. Zet SMTP_HOST en SMTP_FROM in Vercel.' }
 
   const to = String(formData.get('to') ?? '').trim().toLowerCase()
@@ -51,7 +50,7 @@ export async function sendTestMail(_prev: TestMailState, formData: FormData): Pr
 
 /** Verwerkt de wachtrij nu, in plaats van te wachten op de dagelijkse cron. */
 export async function processQueueAction(): Promise<{ error: string | null; message?: string }> {
-  const session = await requireSession([...SUPER_ADMIN_ROLES])
+  const session = await requireAccess('integrations', 'edit')
   if (!isMailConfigured()) return { error: 'SMTP is niet ingesteld. Zet SMTP_HOST en SMTP_FROM in Vercel.' }
   const result = await processOutbox({ limit: 50 })
   await logAuditEvent(session, 'mail_queue_processed', { entityType: 'mail_outbox', metadata: { ...result } })

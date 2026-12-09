@@ -3,6 +3,7 @@
  * WAT:    Gebruikers- en rollenbeheer — alleen super_admin.
  */
 
+import Link from 'next/link'
 import { requireSession } from '@/lib/auth'
 import { SUPER_ADMIN_ROLES } from '@/lib/roles'
 import { listClients, listProfiles } from '@/services/queries'
@@ -57,6 +58,11 @@ export default async function UsersSettingsPage() {
                       <div className="flex flex-wrap items-start gap-1">
                         <UserActiveToggle id={p.id} active={p.active} disabled={isSelf} />
                         {p.active && !isSelf && <UserAccessLink id={p.id} />}
+                        {['hr_staff', 'recruiter', 'marketing'].includes(p.role) && (
+                          <Link href={`/admin/settings/users/${p.id}/access`} className="inline-flex h-7 items-center rounded-lg px-2.5 text-sm font-medium hover:bg-muted">
+                            Toegang
+                          </Link>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>

@@ -10,9 +10,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/auth'
+import { requireAccess } from '@/lib/access'
 import { logAuditEvent } from '@/lib/audit'
-import { STAFF_ROLES } from '@/lib/roles'
 import type { ServiceResult } from '@/lib/service-result'
 import { duplicateKey, validateRow, type ImportEntity } from '@/lib/import-fields'
 import { applicationStatusHistory, applications, candidates, clients, suppliers } from '../../drizzle/schema'
@@ -31,7 +30,7 @@ export async function bulkImportCandidates(
   rows: ImportCandidateRow[]
 ): Promise<ServiceResult<{ count: number }>> {
   try {
-    const session = await requireSession([...STAFF_ROLES])
+    const session = await requireAccess('import', 'edit')
 
     const validRows = rows.filter((row) => row.firstName.trim() && row.lastName.trim() && row.positionApplied.trim())
     if (!companyId || validRows.length === 0) {
@@ -138,7 +137,7 @@ function guardRows(rows: Record<string, string>[]): string | null {
 
 export async function validateImport(entity: ImportEntity, rows: Record<string, string>[]): Promise<ServiceResult<ImportRowResult[]>> {
   try {
-    await requireSession([...STAFF_ROLES])
+    await requireAccess('import', 'edit')
     const problem = guardRows(rows)
     if (problem) return { success: false, error: problem }
     return { success: true, data: (await checkRows(entity, rows)).results }
@@ -151,7 +150,7 @@ export async function validateImport(entity: ImportEntity, rows: Record<string, 
 /** Importeert alleen de rijen die de (server-side) controle doorstaan; de rest wordt overgeslagen. */
 export async function runImport(entity: ImportEntity, rows: Record<string, string>[]): Promise<ServiceResult<{ imported: number; skipped: number }>> {
   try {
-    const session = await requireSession([...STAFF_ROLES])
+    const session = await requireAccess('import', 'edit')
     const problem = guardRows(rows)
     if (problem) return { success: false, error: problem }
     const { results, valid } = await checkRows(entity, rows)

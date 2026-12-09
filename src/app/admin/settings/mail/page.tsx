@@ -4,8 +4,7 @@
  *         alleen super_admin. De inhoud van mails wordt bewust niet getoond (kan een eenmalige link bevatten).
  */
 
-import { requireSession } from '@/lib/auth'
-import { SUPER_ADMIN_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { isMailConfigured } from '@/lib/mail'
 import { readSmtpConfig } from '@/lib/mail-core'
 import { getTrustedAppUrl } from '@/lib/auth-links'
@@ -40,7 +39,7 @@ const TEMPLATE_LABELS: Record<string, string> = {
 }
 
 export default async function MailSettingsPage() {
-  const session = await requireSession([...SUPER_ADMIN_ROLES])
+  const session = await requireAccess('integrations', 'read')
   const [mails, counts] = await Promise.all([listMailOutbox(50), getMailStatusCounts()])
   const config = readSmtpConfig(process.env)
   const configured = isMailConfigured()

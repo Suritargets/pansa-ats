@@ -6,8 +6,7 @@
  *         pas de tabellen aan als er iets gebouwd wordt (bv. een rol voor externe recruiters).
  */
 
-import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { ACCESS_SVG, FLOW_SVG, STATUS_SVG } from './diagrams'
@@ -72,7 +71,7 @@ function Table({ head, rows }: { head: string[]; rows: string[][] }) {
 const H2 = 'mt-10 text-2xl font-semibold text-[var(--color-brand-deep)]'
 
 export default async function WerkwijzePage() {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('help', 'read')
 
   return (
     <AdminShell session={session}>

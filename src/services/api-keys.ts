@@ -10,10 +10,9 @@
 import { revalidatePath } from 'next/cache'
 import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/auth'
+import { requireAccess } from '@/lib/access'
 import { generateApiKey } from '@/lib/api-keys'
 import { logAuditEvent } from '@/lib/audit'
-import { SUPER_ADMIN_ROLES } from '@/lib/roles'
 import type { ServiceResult } from '@/lib/service-result'
 import { apiKeys, type ApiKeyScope } from '../../drizzle/schema'
 
@@ -21,7 +20,7 @@ export async function createApiKey(
   name: string,
   scopes: ApiKeyScope[]
 ): Promise<ServiceResult<{ id: string; key: string; prefix: string }>> {
-  const session = await requireSession([...SUPER_ADMIN_ROLES])
+  const session = await requireAccess('integrations', 'edit')
   if (!name.trim() || scopes.length === 0) {
     return { success: false, error: 'Naam en minstens één scope zijn verplicht.' }
   }
@@ -39,7 +38,7 @@ export async function createApiKey(
 }
 
 export async function revokeApiKey(id: string): Promise<void> {
-  const session = await requireSession([...SUPER_ADMIN_ROLES])
+  const session = await requireAccess('integrations', 'edit')
   await db.update(apiKeys).set({ active: false }).where(eq(apiKeys.id, id))
   await logAuditEvent(session, 'api_key_revoked', { entityType: 'api_key', entityId: id })
   revalidatePath('/admin/settings/api-keys')

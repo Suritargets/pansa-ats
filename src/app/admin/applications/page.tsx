@@ -8,9 +8,9 @@ import Link from 'next/link'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/admin/PageHeader'
-import { requireSession } from '@/lib/auth'
+import { requireAccess } from '@/lib/access'
 import { listApplications, listCandidatePhotoIds } from '@/services/queries'
-import { PHOTO_ROLES, STAFF_ROLES } from '@/lib/roles'
+import { PHOTO_ROLES } from '@/lib/roles'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { ApplicationsTable } from '@/components/admin/ApplicationsTable'
 import { StatusFilter } from '@/components/admin/StatusFilter'
@@ -22,7 +22,7 @@ export default async function ApplicationsPage({
 }: {
   searchParams: Promise<{ status?: string; search?: string }>
 }) {
-  const session = await requireSession([...STAFF_ROLES])
+  const session = await requireAccess('applications', 'read')
   const { status, search } = await searchParams
   const applications = await listApplications(status as ApplicationStatus | undefined, search)
   const photoIds = (PHOTO_ROLES as readonly string[]).includes(session.role) ? await listCandidatePhotoIds() : []

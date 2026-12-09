@@ -1,5 +1,4 @@
-import { requireSession } from '@/lib/auth'
-import { SUPER_ADMIN_ROLES } from '@/lib/roles'
+import { requireAccess } from '@/lib/access'
 import { listAllInterviewQuestions } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { InterviewQuestionForm } from '@/components/admin/InterviewQuestionForm'
@@ -17,7 +16,7 @@ const TYPE_LABELS: Record<InterviewType, string> = {
 }
 
 export default async function InterviewQuestionsSettingsPage() {
-  const session = await requireSession([...SUPER_ADMIN_ROLES])
+  const session = await requireAccess('settings', 'read')
   const questions = await listAllInterviewQuestions()
 
   return (
