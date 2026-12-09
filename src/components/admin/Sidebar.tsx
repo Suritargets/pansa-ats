@@ -80,7 +80,7 @@ export function Sidebar({
     <aside
       className={cn(
         'flex shrink-0 flex-col bg-sidebar text-sidebar-foreground',
-        embedded ? 'h-full w-full' : cn('border-r border-sidebar-border transition-[width] duration-150', collapsed ? 'w-16' : 'w-72')
+        embedded ? 'h-full w-full' : cn('border-r border-sidebar-border transition-[width] duration-150', collapsed ? 'w-16' : 'w-64')
       )}
     >
       <div className="flex items-center justify-between px-3 py-4">

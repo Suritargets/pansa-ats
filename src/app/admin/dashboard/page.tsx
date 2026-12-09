@@ -49,18 +49,18 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         action={<YearSelect years={data.years} value={data.year} />}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard icon={ClipboardList} value={kpis.applications.value} label="Totaal sollicitaties" trend={{ delta: kpis.applications.deltaPct, unit: '%' }} bars={kpis.applications.series} />
         <KpiCard icon={UserCheck} value={kpis.placed.value} label="Actief geplaatst" trend={{ delta: kpis.placed.deltaPct, unit: '%' }} bars={kpis.placed.series} />
         <KpiCard icon={Building2} value={kpis.clients.value} label="Clienten" trend={{ delta: kpis.clients.deltaPct, unit: '%' }} bars={kpis.clients.series} />
         <KpiCard icon={Users} value={kpis.candidates.value} label="Kandidaten" trend={{ delta: kpis.candidates.deltaPct, unit: '%' }} bars={kpis.candidates.series} />
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[1.3fr_1fr_0.9fr]">
+      <div className="mt-4 grid items-start gap-4 xl:grid-cols-[1.3fr_1fr_0.9fr]">
         <Card className="rounded-2xl shadow-sm">
           <CardHeader>
-            <CardTitle className="flex items-center gap-3 text-2xl">
-              <BarChart3 className="size-6 text-primary" />
+            <CardTitle className="flex items-center gap-2 text-xl">
+              <BarChart3 className="size-5 text-primary" />
               Sollicitaties per maand
               <span className="ml-auto text-sm font-normal text-muted-foreground">
                 {data.year} · {totalThisYear} totaal
@@ -74,7 +74,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
 
         <Card className="rounded-2xl shadow-sm">
           <CardHeader>
-            <CardTitle className="text-2xl">Kandidaten per status</CardTitle>
+            <CardTitle className="text-xl">Kandidaten per status</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-1 items-center">
             <DonutChart
@@ -86,7 +86,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
 
         <Card className="rounded-2xl shadow-sm">
           <CardHeader>
-            <CardTitle className="text-2xl">Top functies</CardTitle>
+            <CardTitle className="text-xl">Top functies</CardTitle>
           </CardHeader>
           <CardContent>
             {data.topPositions.length === 0 ? (
@@ -98,21 +98,21 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         </Card>
       </div>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
+      <div className="mt-4 grid gap-3 lg:grid-cols-2">
         <GoalCard title="Doel – geschiktheid nieuwe krachten" text="van de nieuwe krachten voldoet aan de gestelde eisen van de klant." />
         <GoalCard title="Doel – prestatie nieuwe krachten" text="van de beoordeelde nieuwe krachten presteert naar tevredenheid van de klant." />
       </div>
 
-      <h2 className="mt-8 mb-3 text-xl font-semibold text-foreground">Pipeline per status</h2>
+      <h2 className="mt-5 mb-2 text-lg font-semibold text-foreground">Pipeline per status</h2>
       <PipelineTiles counts={counts} />
 
-      <div className="mt-8 mb-3 flex items-center justify-between">
-        <h2 className="text-xl font-semibold text-foreground">Aandachtspunten</h2>
+      <div className="mt-5 mb-2 flex items-center justify-between">
+        <h2 className="text-lg font-semibold text-foreground">Aandachtspunten</h2>
         <Link href="/admin/contracts" className="text-sm text-primary hover:underline">
           Naar contracten &amp; badges
         </Link>
       </div>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-3">
         <KpiCard icon={FileSignature} label="Contracten die aflopen" value={alerts.contractsEndingSoon} warn />
         <KpiCard icon={IdCard} label="RGM-badges die vervallen" value={alerts.badgesExpiringSoon} warn />
         <KpiCard icon={CalendarClock} label="Proeftijdevaluaties aan de beurt" value={alerts.probationEvaluationsDue} warn />
@@ -123,12 +123,12 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
 
 function GoalCard({ title, text }: { title: string; text: string }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-card p-5 shadow-sm ring-1 ring-foreground/8">
+    <div className="relative overflow-hidden rounded-2xl bg-card p-4 shadow-sm ring-1 ring-foreground/8">
       <div className="flex items-start gap-3">
         <Target className="mt-0.5 size-5 shrink-0 text-primary" />
         <div className="min-w-0 flex-1">
           <p className="text-sm text-muted-foreground">{title}</p>
-          <p className="mt-1 font-heading text-4xl leading-none font-semibold text-foreground">≥ 90%</p>
+          <p className="mt-1 font-heading text-3xl leading-none font-semibold text-foreground">≥ 90%</p>
           <p className="mt-1 text-sm text-muted-foreground">{text}</p>
         </div>
         <Sparkline values={[82, 88, 86, 91, 90, 94, 92, 95]} className="h-10 w-40 shrink-0 text-primary" />

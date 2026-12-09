@@ -33,25 +33,25 @@ const TILES: { status: ApplicationStatus; label: string; icon: LucideIcon; color
 
 export function PipelineTiles({ counts }: { counts: Partial<Record<ApplicationStatus, number>> }) {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {TILES.map((tile) => {
         const Icon = tile.icon
         return (
           <li key={tile.status}>
             <Link
               href={`/admin/applications?status=${tile.status}`}
-              className="group relative flex h-20 items-center gap-3 overflow-hidden rounded-xl bg-cover bg-center px-3 text-white ring-1 ring-foreground/10 focus-visible:ring-4 focus-visible:ring-primary/60 focus-visible:outline-none"
+              className="group relative flex h-16 items-center gap-3 overflow-hidden rounded-xl bg-cover bg-center px-3 text-white ring-1 ring-foreground/10 focus-visible:ring-4 focus-visible:ring-primary/60 focus-visible:outline-none"
               style={{ backgroundImage: `url(/landing/${tile.image}.jpg)`, borderLeft: `4px solid ${tile.color}` }}
             >
               <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,rgba(8,20,12,.82)_0%,rgba(8,20,12,.55)_55%,rgba(8,20,12,.15)_100%)]" />
-              <span className="relative flex size-11 shrink-0 items-center justify-center rounded-lg" style={{ backgroundColor: tile.color }}>
-                <Icon className="size-6" strokeWidth={1.75} />
+              <span className="relative flex size-9 shrink-0 items-center justify-center rounded-lg" style={{ backgroundColor: tile.color }}>
+                <Icon className="size-5" strokeWidth={1.75} />
               </span>
               <span className="relative min-w-0 flex-1 leading-tight">
                 <span className="block text-sm font-medium text-white/90">{tile.label}</span>
-                <span className="block font-heading text-3xl leading-none font-semibold tabular-nums">{counts[tile.status] ?? 0}</span>
+                <span className="block font-heading text-2xl leading-none font-semibold tabular-nums">{counts[tile.status] ?? 0}</span>
               </span>
-              <span className="relative flex size-8 shrink-0 items-center justify-center rounded-full bg-white/15 transition-colors group-hover:bg-white/30">
+              <span className="relative flex size-7 shrink-0 items-center justify-center rounded-full bg-white/15 transition-colors group-hover:bg-white/30">
                 <ArrowRight className="size-4" />
               </span>
             </Link>

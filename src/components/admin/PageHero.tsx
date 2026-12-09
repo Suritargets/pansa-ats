@@ -20,7 +20,7 @@ export function PageHero({
   action?: React.ReactNode
 }) {
   return (
-    <section className="relative mb-6 overflow-hidden rounded-2xl bg-card ring-1 ring-foreground/8">
+    <section className="relative mb-4 overflow-hidden rounded-2xl bg-card ring-1 ring-foreground/8">
       <div
         aria-hidden="true"
         className="absolute inset-y-0 right-0 w-full bg-cover bg-[center_30%] md:w-3/5"
@@ -35,11 +35,11 @@ export function PageHero({
         className="absolute top-0 right-[28%] hidden h-full w-24 -skew-x-[18deg] bg-[color-mix(in_oklab,var(--color-brand-green)_28%,transparent)] md:block"
       />
 
-      <div className="relative flex flex-wrap items-end justify-between gap-4 px-6 py-6 sm:px-8">
+      <div className="relative flex flex-wrap items-end justify-between gap-4 px-5 py-4 sm:px-6">
         <div>
           <p className="text-sm font-bold tracking-[0.2em] text-muted-foreground uppercase">{eyebrow}</p>
-          <h1 className="mt-1 text-5xl font-semibold text-foreground">{title}</h1>
-          {subtitle && <p className="mt-1 text-lg text-muted-foreground">{subtitle}</p>}
+          <h1 className="mt-0.5 text-4xl font-semibold text-foreground">{title}</h1>
+          {subtitle && <p className="mt-0.5 text-base text-muted-foreground">{subtitle}</p>}
         </div>
         {action && <div className="shrink-0">{action}</div>}
       </div>

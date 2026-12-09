@@ -127,10 +127,10 @@ export function DonutChart({ slices, totalLabel = 'totaal' }: { slices: DonutSli
   let offset = 0
 
   return (
-    <div className="flex flex-wrap items-center justify-center gap-8">
+    <div className="flex items-center justify-center gap-3">
       <svg
         viewBox={`0 0 ${size} ${size}`}
-        className="size-52 shrink-0 -rotate-90"
+        className="size-32 shrink-0 -rotate-90"
         role="img"
         aria-label={`Kandidaten per status: ${slices.map((s) => `${s.label} ${s.count}`).join(', ')}`}
       >
@@ -166,7 +166,7 @@ export function DonutChart({ slices, totalLabel = 'totaal' }: { slices: DonutSli
         </g>
       </svg>
 
-      <ul className="min-w-48 space-y-2.5 text-sm">
+      <ul className="min-w-0 flex-1 space-y-1.5 text-xs">
         {slices.map((slice) => (
           <li key={slice.key} className="flex items-center gap-3">
             <span className="size-3.5 shrink-0 rounded-full" style={{ backgroundColor: slice.color }} />
@@ -201,7 +201,7 @@ export function MiniBars({ values, className }: { values: number[]; className?: 
 export function HorizontalBars({ rows }: { rows: { label: string; value: number }[] }) {
   const max = Math.max(...rows.map((r) => r.value), 1)
   return (
-    <ul className="space-y-3">
+    <ul className="space-y-2">
       {rows.map((row, i) => (
         <li key={row.label} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-sm">
           <span className="truncate text-foreground">{row.label}</span>

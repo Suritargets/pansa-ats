@@ -34,13 +34,13 @@ export function KpiCard({
   const TrendIcon = direction === 'up' ? ArrowUpRight : direction === 'down' ? ArrowDownRight : Minus
 
   return (
-    <div className="flex flex-col gap-4 rounded-2xl bg-card p-4 shadow-sm ring-1 ring-foreground/8">
-      <div className="flex items-center gap-4">
-        <span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-[var(--color-brand-deep)] text-white shadow-sm">
-          <Icon className="size-7" strokeWidth={1.75} />
+    <div className="flex flex-col gap-2.5 rounded-2xl bg-card p-3.5 shadow-sm ring-1 ring-foreground/8">
+      <div className="flex items-center gap-3.5">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[var(--color-brand-deep)] text-white shadow-sm">
+          <Icon className="size-6" strokeWidth={1.75} />
         </span>
         <div className="min-w-0">
-          <p className={cn('font-heading text-4xl leading-none font-semibold tabular-nums', warn && Number(value) > 0 ? 'text-destructive' : 'text-foreground')}>
+          <p className={cn('font-heading text-3xl leading-none font-semibold tabular-nums', warn && Number(value) > 0 ? 'text-destructive' : 'text-foreground')}>
             {value}
           </p>
           <p className="mt-1 truncate text-sm text-muted-foreground">{label}</p>
