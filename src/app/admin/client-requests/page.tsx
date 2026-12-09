@@ -36,7 +36,7 @@ export default async function ClientRequestsAdminPage({ searchParams }: { search
             Aanvraagformulier embedden
           </Button>
         )}
-        <Button nativeButton={false} render={<Link href="/request-staffing" target="_blank" />}>
+        <Button nativeButton={false} render={<Link href="/admin/client-requests/new" />}>
           <Plus className="size-4" />
           Nieuwe vacature
         </Button>
@@ -64,7 +64,9 @@ export default async function ClientRequestsAdminPage({ searchParams }: { search
             )}
             {requests.map((req) => (
               <TableRow key={req.id}>
-                <TableCell className="font-medium text-foreground">{req.client.name}</TableCell>
+                <TableCell className="font-medium text-foreground">
+                  <Link href={`/admin/client-requests/${req.id}`} className="hover:underline">{req.client.name}</Link>
+                </TableCell>
                 <TableCell className="text-muted-foreground">{req.referenceNumber ?? '—'}</TableCell>
                 <TableCell className="text-muted-foreground">
                   {req.jobCategory?.name ?? '—'}
@@ -84,7 +86,12 @@ export default async function ClientRequestsAdminPage({ searchParams }: { search
                 </TableCell>
                 <TableCell className="text-muted-foreground">{formatDate(req.createdAt)}</TableCell>
                 <TableCell>
-                  <VacancyRequestActions requestId={req.id} status={req.status} />
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" nativeButton={false} render={<Link href={`/admin/client-requests/${req.id}`} />}>
+                      Details
+                    </Button>
+                    <VacancyRequestActions requestId={req.id} status={req.status} />
+                  </div>
                 </TableCell>
               </TableRow>
             ))}

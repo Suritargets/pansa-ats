@@ -1104,3 +1104,23 @@ export type LoginAttempt = typeof loginAttempts.$inferSelect
 
 export type MailOutboxRow = typeof mailOutbox.$inferSelect
 export type MailStatus = (typeof mailStatusEnum.enumValues)[number]
+
+/**
+ * Publicatiegegevens per vacature-aanvraag (aparte tabel: zo blijft de aanvraag zelf ongewijzigd).
+ * Geen rij = oude gedrag (open aanvraag staat gewoon op de site met standaardtekst en branchefoto).
+ */
+export const vacancyPostings = pgTable('vacancy_postings', {
+  requestId: uuid('request_id')
+    .primaryKey()
+    .references(() => clientVacancyRequests.id, { onDelete: 'cascade' }),
+  title: text('title'), // null = functienaam uit de functiecategorie
+  location: text('location'),
+  description: text('description'),
+  requirementsText: text('requirements_text'),
+  offer: text('offer'),
+  closingDate: text('closing_date'), // yyyy-mm-dd
+  imagePath: text('image_path'), // pad in de private blob store
+  published: boolean('published').notNull().default(true),
+  updatedBy: uuid('updated_by').references(() => profiles.id),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})

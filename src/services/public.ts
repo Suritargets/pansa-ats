@@ -7,7 +7,7 @@
  */
 
 import 'server-only'
-import { and, count, desc, eq, gte, inArray } from 'drizzle-orm'
+import { and, count, desc, eq, gte, inArray, isNull, or } from 'drizzle-orm'
 import { db, DB_MODE } from '@/lib/db'
 import { BRANCHE_SHORT_LABELS } from '@/constants/branche'
 import {
@@ -17,6 +17,7 @@ import {
   companies,
   jobCategories,
   trainings,
+  vacancyPostings,
   type ApplicationStatus,
   type JobBranche,
   type JobScopeEntry,
@@ -47,56 +48,82 @@ export interface PublicVacancy {
   requirements: JobScopeEntry[]
   createdAt: Date
   isNew: boolean
+  /** Door HR geschreven tekst (null = standaardtekst tonen). */
+  description: string | null
+  requirementsText: string | null
+  offer: string | null
+  closingDate: string | null
+  /** Eigen foto (via /api/vacancy-image) of null = standaard branchefoto. */
+  imageUrl: string | null
+}
+
+const publicSelect = {
+  request: clientVacancyRequests,
+  jobCategory: jobCategories,
+  industry: clients.industry,
+  posting: vacancyPostings,
+}
+
+// Geen postingrij = oud gedrag (zichtbaar zolang open). Wel een rij: alleen als gepubliceerd en niet verlopen.
+const visibleCondition = () =>
+  and(
+    inArray(clientVacancyRequests.status, OPEN_VACANCY_STATUSES),
+    or(isNull(vacancyPostings.requestId), eq(vacancyPostings.published, true)),
+    or(isNull(vacancyPostings.closingDate), gte(vacancyPostings.closingDate, new Date().toISOString().slice(0, 10)))
+  )
+
+function mapPublic(row: {
+  request: typeof clientVacancyRequests.$inferSelect
+  jobCategory: typeof jobCategories.$inferSelect | null
+  industry: string | null
+  posting: typeof vacancyPostings.$inferSelect | null
+}): PublicVacancy {
+  const { request, jobCategory, industry, posting } = row
+  return {
+    id: request.id,
+    title: posting?.title || jobCategory?.name || 'Diverse functies',
+    branche: jobCategory ? BRANCHE_SHORT_LABELS[jobCategory.branche] : 'Overig',
+    brancheKey: jobCategory?.branche ?? null,
+    place: posting?.location || industry || 'Pansa Group',
+    quantity: request.quantity,
+    requirements: request.jobScope,
+    createdAt: request.createdAt,
+    isNew: request.createdAt >= daysAgo(NEW_WITHIN_DAYS),
+    description: posting?.description ?? null,
+    requirementsText: posting?.requirementsText ?? null,
+    offer: posting?.offer ?? null,
+    closingDate: posting?.closingDate ?? null,
+    imageUrl: posting?.imagePath ? `/api/vacancy-image/${request.id}` : null,
+  }
 }
 
 export async function listPublicVacancies(): Promise<PublicVacancy[]> {
   return guarded<PublicVacancy[]>([], async () => {
     const rows = await db
-      .select({ request: clientVacancyRequests, jobCategory: jobCategories, industry: clients.industry })
+      .select(publicSelect)
       .from(clientVacancyRequests)
       .innerJoin(clients, eq(clientVacancyRequests.clientId, clients.id))
       .leftJoin(jobCategories, eq(clientVacancyRequests.jobCategoryId, jobCategories.id))
-      .where(inArray(clientVacancyRequests.status, OPEN_VACANCY_STATUSES))
+      .leftJoin(vacancyPostings, eq(vacancyPostings.requestId, clientVacancyRequests.id))
+      .where(visibleCondition())
       .orderBy(desc(clientVacancyRequests.createdAt))
       .limit(50)
-
-    const threshold = daysAgo(NEW_WITHIN_DAYS)
-    return rows.map(({ request, jobCategory, industry }) => ({
-      id: request.id,
-      title: jobCategory?.name ?? 'Diverse functies',
-      branche: jobCategory ? BRANCHE_SHORT_LABELS[jobCategory.branche] : 'Overig',
-      brancheKey: jobCategory?.branche ?? null,
-      place: industry || 'Pansa Group',
-      quantity: request.quantity,
-      requirements: request.jobScope,
-      createdAt: request.createdAt,
-      isNew: request.createdAt >= threshold,
-    }))
+    return rows.map(mapPublic)
   })
 }
 
 export async function getPublicVacancy(id: string): Promise<PublicVacancy | null> {
-  // Alleen openstaande aanvragen zijn publiek; een id van een gesloten/afgewezen aanvraag geeft 404.
+  // Alleen zichtbare vacatures zijn publiek; een id van een gesloten/afgewezen/niet-gepubliceerde vacature geeft 404.
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null
   return guarded<PublicVacancy | null>(null, async () => {
     const [row] = await db
-      .select({ request: clientVacancyRequests, jobCategory: jobCategories, industry: clients.industry })
+      .select(publicSelect)
       .from(clientVacancyRequests)
       .innerJoin(clients, eq(clientVacancyRequests.clientId, clients.id))
       .leftJoin(jobCategories, eq(clientVacancyRequests.jobCategoryId, jobCategories.id))
-      .where(and(eq(clientVacancyRequests.id, id), inArray(clientVacancyRequests.status, OPEN_VACANCY_STATUSES)))
-    if (!row) return null
-    return {
-      id: row.request.id,
-      title: row.jobCategory?.name ?? 'Diverse functies',
-      branche: row.jobCategory ? BRANCHE_SHORT_LABELS[row.jobCategory.branche] : 'Overig',
-      brancheKey: row.jobCategory?.branche ?? null,
-      place: row.industry || 'Pansa Group',
-      quantity: row.request.quantity,
-      requirements: row.request.jobScope,
-      createdAt: row.request.createdAt,
-      isNew: row.request.createdAt >= daysAgo(NEW_WITHIN_DAYS),
-    }
+      .leftJoin(vacancyPostings, eq(vacancyPostings.requestId, clientVacancyRequests.id))
+      .where(and(eq(clientVacancyRequests.id, id), visibleCondition()))
+    return row ? mapPublic(row) : null
   })
 }
 

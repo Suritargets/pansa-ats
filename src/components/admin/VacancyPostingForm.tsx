@@ -1,0 +1,92 @@
+'use client'
+
+/**
+ * VacancyPostingForm.tsx
+ * WAT:    Formulier waarmee HR de publieke vacaturetekst, foto, sluitingsdatum en publicatie beheert.
+ */
+
+import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { saveVacancyPosting } from '@/services/vacancy-postings'
+
+export interface PostingDefaults {
+  title: string
+  location: string
+  description: string
+  requirementsText: string
+  offer: string
+  closingDate: string
+  published: boolean
+  hasImage: boolean
+}
+
+export function VacancyPostingForm({ requestId, defaults }: { requestId: string; defaults: PostingDefaults }) {
+  const router = useRouter()
+  const [isPending, startTransition] = useTransition()
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
+
+  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const formData = new FormData(event.currentTarget)
+    startTransition(async () => {
+      const result = await saveVacancyPosting(requestId, formData)
+      setMessage(result.error ? { ok: false, text: result.error } : { ok: true, text: 'Opgeslagen.' })
+      if (!result.error) router.refresh()
+    })
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="vp-title">Titel op de website</Label>
+          <Input id="vp-title" name="title" defaultValue={defaults.title} maxLength={150} placeholder="Leeg = functienaam" />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="vp-location">Locatie</Label>
+          <Input id="vp-location" name="location" defaultValue={defaults.location} maxLength={150} placeholder="Bijv. Paramaribo" />
+        </div>
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="vp-description">Functieomschrijving (publiek)</Label>
+        <Textarea id="vp-description" name="description" rows={6} defaultValue={defaults.description} maxLength={8000} />
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="vp-requirements">Eisen (publiek, naast de functie-eisen van de client)</Label>
+        <Textarea id="vp-requirements" name="requirementsText" rows={4} defaultValue={defaults.requirementsText} maxLength={4000} />
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="vp-offer">Wat wij bieden</Label>
+        <Textarea id="vp-offer" name="offer" rows={3} defaultValue={defaults.offer} maxLength={4000} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="vp-closing">Sluitingsdatum</Label>
+          <Input id="vp-closing" name="closingDate" type="date" defaultValue={defaults.closingDate} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="vp-image">Foto (JPG, PNG of WebP, max 4 MB)</Label>
+          <Input id="vp-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" />
+          {defaults.hasImage && (
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              <input type="checkbox" name="removeImage" /> Huidige foto verwijderen (standaardfoto gebruiken)
+            </label>
+          )}
+        </div>
+      </div>
+      <label className="flex items-center gap-2 text-sm font-medium">
+        <input type="checkbox" name="published" defaultChecked={defaults.published} /> Publiceren op de website
+      </label>
+      <div className="flex items-center gap-3">
+        <Button type="submit" disabled={isPending}>
+          {isPending ? 'Opslaan…' : 'Opslaan'}
+        </Button>
+        {message && <span className={message.ok ? 'text-sm text-green-700' : 'text-sm text-destructive'}>{message.text}</span>}
+      </div>
+    </form>
+  )
+}

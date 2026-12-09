@@ -23,6 +23,7 @@ import {
   chatKbEntries,
   clientCandidateShares,
   clientVacancyRequests,
+  vacancyPostings,
   clients,
   companies,
   emergencyContacts,
@@ -460,6 +461,27 @@ export async function listVacancyRequests(search?: string) {
       .orderBy(desc(clientVacancyRequests.createdAt))
 
     return rows.map(({ request, client, jobCategory }) => ({ ...request, client, jobCategory }))
+  })
+}
+
+export async function getVacancyRequestDetail(id: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null
+  return guarded<
+    | (typeof clientVacancyRequests.$inferSelect & {
+        client: Client
+        jobCategory: typeof jobCategories.$inferSelect | null
+        posting: typeof vacancyPostings.$inferSelect | null
+      })
+    | null
+  >(null, async () => {
+    const [row] = await db
+      .select({ request: clientVacancyRequests, client: clients, jobCategory: jobCategories, posting: vacancyPostings })
+      .from(clientVacancyRequests)
+      .innerJoin(clients, eq(clientVacancyRequests.clientId, clients.id))
+      .leftJoin(jobCategories, eq(clientVacancyRequests.jobCategoryId, jobCategories.id))
+      .leftJoin(vacancyPostings, eq(vacancyPostings.requestId, clientVacancyRequests.id))
+      .where(eq(clientVacancyRequests.id, id))
+    return row ? { ...row.request, client: row.client, jobCategory: row.jobCategory, posting: row.posting } : null
   })
 }
 

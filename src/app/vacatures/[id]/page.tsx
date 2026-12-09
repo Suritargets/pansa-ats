@@ -15,6 +15,7 @@ import { getPublicVacancy } from '@/services/public'
 import { PortalShell } from '@/components/portal/PortalShell'
 import { daysAgoLabel } from '@/components/portal/VacancyCard'
 import { branchePhoto } from '@/constants/photos'
+import { formatDate } from '@/lib/utils'
 
 export default async function VacancyDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -31,7 +32,7 @@ export default async function VacancyDetailPage({ params }: { params: Promise<{ 
       hero={
         <div
           className="relative h-56 bg-cover bg-center"
-          style={{ backgroundImage: `linear-gradient(180deg,rgba(11,16,12,.15) 0%,rgba(11,16,12,0) 45%,#0b100c 100%), url(${branchePhoto(vacancy.brancheKey)}), linear-gradient(160deg,#2a3324,#0f1510)` }}
+          style={{ backgroundImage: `linear-gradient(180deg,rgba(11,16,12,.15) 0%,rgba(11,16,12,0) 45%,#0b100c 100%), url(${vacancy.imageUrl ?? branchePhoto(vacancy.brancheKey)}), linear-gradient(160deg,#2a3324,#0f1510)` }}
         >
           <Link href="/vacatures" aria-label="Terug naar vacatures" className="absolute top-3 left-3 flex size-10 items-center justify-center rounded-full bg-black/40 backdrop-blur">
             <ChevronLeft className="size-6" />
@@ -64,14 +65,22 @@ export default async function VacancyDetailPage({ params }: { params: Promise<{ 
       </div>
 
       <h2 className="mt-7 font-sans text-xl font-bold">Functieomschrijving</h2>
-      <p className="mt-2 leading-relaxed text-[#10150f]/85">
-        Als {vacancy.title.toLowerCase()} werk je in de sector {vacancy.branche.toLowerCase()} bij een van de clients van CCC H. Pansa &amp; Sons N.V.
-        Pansa begeleidt je van registratie tot inductie en de eerste werkdagen on site. De exacte taken en het rooster bespreken we tijdens je
-        sollicitatiegesprek.
-      </p>
+      {vacancy.description ? (
+        <p className="mt-2 leading-relaxed whitespace-pre-line text-[#10150f]/85">{vacancy.description}</p>
+      ) : (
+        <p className="mt-2 leading-relaxed text-[#10150f]/85">
+          Als {vacancy.title.toLowerCase()} werk je in de sector {vacancy.branche.toLowerCase()} bij een van de clients van CCC H. Pansa &amp; Sons N.V.
+          Pansa begeleidt je van registratie tot inductie en de eerste werkdagen on site. De exacte taken en het rooster bespreken we tijdens je
+          sollicitatiegesprek.
+        </p>
+      )}
+      {vacancy.closingDate && (
+        <p className="mt-3 text-sm font-medium text-[#10150f]/70">Reageren kan t/m {formatDate(new Date(vacancy.closingDate))}.</p>
+      )}
 
       <h2 className="mt-7 font-sans text-xl font-bold">Vereisten</h2>
-      {vacancy.requirements.length === 0 ? (
+      {vacancy.requirementsText && <p className="mt-2 leading-relaxed whitespace-pre-line text-[#10150f]/85">{vacancy.requirementsText}</p>}
+      {vacancy.requirements.length === 0 && !vacancy.requirementsText ? (
         <p className="mt-2 text-[#10150f]/75">De client heeft nog geen specifieke eisen opgegeven. Geldig bewijs van goed gedrag en ID zijn altijd vereist.</p>
       ) : (
         <ul className="mt-3 space-y-2.5">
@@ -87,6 +96,13 @@ export default async function VacancyDetailPage({ params }: { params: Promise<{ 
             </li>
           ))}
         </ul>
+      )}
+
+      {vacancy.offer && (
+        <>
+          <h2 className="mt-7 font-sans text-xl font-bold">Wat wij bieden</h2>
+          <p className="mt-2 leading-relaxed whitespace-pre-line text-[#10150f]/85">{vacancy.offer}</p>
+        </>
       )}
 
       <div className="fixed inset-x-0 bottom-0 z-40 bg-gradient-to-t from-[#0b100c] via-[#0b100c]/95 to-transparent px-4 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] md:static md:mt-8 md:bg-none md:p-0">

@@ -19,12 +19,12 @@ export function daysAgoLabel(date: Date): string {
   return `${months} ${months === 1 ? 'maand' : 'maanden'} geleden`
 }
 
-export function VacancyThumb({ vacancy, className }: { vacancy: Pick<PublicVacancy, 'brancheKey'>; className?: string }) {
+export function VacancyThumb({ vacancy, className }: { vacancy: Pick<PublicVacancy, 'brancheKey'> & { imageUrl?: string | null }; className?: string }) {
   return (
     <span
       aria-hidden="true"
       className={cn('block shrink-0 bg-cover bg-center', className)}
-      style={{ backgroundImage: `url(${branchePhoto(vacancy.brancheKey)}), linear-gradient(160deg,#2a3324,#0f1510)` }}
+      style={{ backgroundImage: `url(${vacancy.imageUrl ?? branchePhoto(vacancy.brancheKey)}), linear-gradient(160deg,#2a3324,#0f1510)` }}
     />
   )
 }
