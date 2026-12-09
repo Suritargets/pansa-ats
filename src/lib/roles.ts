@@ -5,6 +5,8 @@
 
 export const STAFF_ROLES = ['super_admin', 'hr_staff', 'recruiter'] as const
 export const SUPER_ADMIN_ROLES = ['super_admin'] as const
+/** Wie kandidaatfoto's mag zien en beheren (admin-niveau). Pas hier aan om dit te verruimen of te beperken. */
+export const PHOTO_ROLES = ['super_admin', 'hr_staff'] as const
 
 /** Startpagina per rol, na inloggen of het instellen van een wachtwoord. */
 export const ROLE_HOME = {

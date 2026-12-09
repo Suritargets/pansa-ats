@@ -6,7 +6,8 @@
  *         BLOB_READ_WRITE_TOKEN) via `/api/documents/[id]`, nooit via een kale publieke URL.
  */
 
-import { get, put } from '@vercel/blob'
+import { del, get, put } from '@vercel/blob'
+import { sniffFile, SNIFFED_MIME } from '@/lib/file-sniff'
 
 export async function uploadDocument(
   applicationId: string,
@@ -32,4 +33,28 @@ export async function uploadVacancyImage(requestId: string, file: File): Promise
   const pathname = `vacancy-images/${requestId}/${crypto.randomUUID()}.${ext}`
   const blob = await put(pathname, file, { access: 'private', addRandomSuffix: false })
   return blob.pathname
+}
+
+export const MAX_CANDIDATE_PHOTO_BYTES = 3 * 1024 * 1024
+
+/** Pasfoto van een kandidaat; het type wordt uit de bestandsinhoud bepaald (niet uit file.type). */
+export async function uploadCandidatePhoto(candidateId: string, file: File): Promise<string> {
+  if (file.size > MAX_CANDIDATE_PHOTO_BYTES) throw new Error('Foto is groter dan 3 MB.')
+  const kind = await sniffFile(file)
+  if (kind !== 'jpeg' && kind !== 'png' && kind !== 'webp') throw new Error('Alleen JPG, PNG of WebP.')
+  const ext = kind === 'jpeg' ? 'jpg' : kind
+  const blob = await put(`candidate-photos/${candidateId}/${crypto.randomUUID()}.${ext}`, file, {
+    access: 'private',
+    addRandomSuffix: false,
+    contentType: SNIFFED_MIME[kind],
+  })
+  return blob.pathname
+}
+
+export async function deleteStoredFile(pathname: string): Promise<void> {
+  try {
+    await del(pathname)
+  } catch {
+    // opruimen is bijzaak
+  }
 }

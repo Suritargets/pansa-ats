@@ -2,8 +2,8 @@ import Link from 'next/link'
 import { Plus, Upload } from 'lucide-react'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
-import { listCandidates, listJobCategories } from '@/services/queries'
+import { PHOTO_ROLES, STAFF_ROLES } from '@/lib/roles'
+import { listCandidatePhotoIds, listCandidates, listJobCategories } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { CandidatesTable } from '@/components/admin/CandidatesTable'
 import { CandidateFilters } from '@/components/admin/CandidateFilters'
@@ -17,6 +17,8 @@ export default async function CandidatesPage({
   searchParams: Promise<{ branche?: string; level?: string; jobCategoryId?: string; search?: string }>
 }) {
   const session = await requireSession([...STAFF_ROLES])
+  const canSeePhotos = (PHOTO_ROLES as readonly string[]).includes(session.role)
+  const photoIds = canSeePhotos ? await listCandidatePhotoIds() : []
   const { branche, level, jobCategoryId, search } = await searchParams
 
   const [candidates, jobCategories] = await Promise.all([
@@ -48,7 +50,7 @@ export default async function CandidatesPage({
           Nieuwe kandidaat
         </Button>
       </PageHeader>
-      <CandidatesTable candidates={candidates} />
+      <CandidatesTable candidates={candidates} photoIds={photoIds} />
     </AdminShell>
   )
 }

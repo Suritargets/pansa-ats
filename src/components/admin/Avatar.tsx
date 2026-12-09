@@ -11,7 +11,23 @@ export function initials(fullName: string): string {
   return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || '?'
 }
 
-export function Avatar({ name, size = 'md', className }: { name: string; size?: 'sm' | 'md' | 'lg'; className?: string }) {
+export function Avatar({ name, size = 'md', className, photoSrc }: { name: string; size?: 'sm' | 'md' | 'lg'; className?: string; photoSrc?: string | null }) {
+  if (photoSrc) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={photoSrc}
+        alt=""
+        className={cn(
+          'shrink-0 rounded-full object-cover',
+          size === 'sm' && 'size-8',
+          size === 'md' && 'size-10',
+          size === 'lg' && 'size-20 ring-4 ring-[var(--color-brand-lime)]',
+          className
+        )}
+      />
+    )
+  }
   return (
     <span
       aria-hidden="true"

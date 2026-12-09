@@ -11,7 +11,7 @@ import { formatDate } from '@/lib/utils'
 import { registrationLabel } from '@/lib/registration'
 import type { Candidate } from '@/types/database'
 
-export function CandidatesTable({ candidates }: { candidates: Candidate[] }) {
+export function CandidatesTable({ candidates, photoIds = [] }: { candidates: Candidate[]; photoIds?: string[] }) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const selected = candidates.find((c) => c.id === selectedId) ?? null
 
@@ -56,7 +56,7 @@ export function CandidatesTable({ candidates }: { candidates: Candidate[] }) {
                       onClick={(e) => e.stopPropagation()}
                       className="flex items-center gap-3 hover:underline"
                     >
-                      <Avatar name={name} size="sm" />
+                      <Avatar name={name} size="sm" photoSrc={photoIds.includes(candidate.id) ? `/api/candidate-photo/${candidate.id}` : null} />
                       <span>
                         <span className="block font-medium text-foreground">{name}</span>
                         <span className="block text-xs text-muted-foreground">{candidate.email || '—'}</span>

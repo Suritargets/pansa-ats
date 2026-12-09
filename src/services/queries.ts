@@ -24,6 +24,7 @@ import {
   clientCandidateShares,
   clientVacancyRequests,
   vacancyPostings,
+  candidatePhotos,
   clients,
   companies,
   emergencyContacts,
@@ -1434,4 +1435,15 @@ export async function listVacanciesForMarketing() {
       .leftJoin(vacancyPostings, eq(vacancyPostings.requestId, clientVacancyRequests.id))
       .orderBy(desc(clientVacancyRequests.createdAt))
   )
+}
+
+/** Kandidaat-id's met een pasfoto (alleen aanroepen voor PHOTO_ROLES). */
+export async function listCandidatePhotoIds(): Promise<string[]> {
+  return guarded<string[]>([], async () => {
+    try {
+      return (await db.select({ id: candidatePhotos.candidateId }).from(candidatePhotos)).map((r) => r.id)
+    } catch {
+      return [] // migratie 0020 nog niet toegepast
+    }
+  })
 }

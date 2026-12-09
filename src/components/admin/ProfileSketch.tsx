@@ -97,6 +97,8 @@ export function ProfileSketch({
   preEmployment,
   accountPanel,
   trainingPanel,
+  photoSrc,
+  photoControl,
 }: {
   application: ApplicationWithCandidate
   documents: ApplicationDocument[]
@@ -116,6 +118,9 @@ export function ProfileSketch({
   /** Kaartje voor het kandidaatportaal; alleen gevuld voor rollen die een login mogen uitnodigen. */
   accountPanel?: React.ReactNode
   trainingPanel?: React.ReactNode
+  /** Pasfoto (alleen meegegeven voor admin-niveau). */
+  photoSrc?: string | null
+  photoControl?: React.ReactNode
 }) {
   const { candidate } = application
   const fullName = `${candidate.firstName} ${candidate.lastName}`
@@ -139,7 +144,10 @@ export function ProfileSketch({
 
       <Card className="rounded-2xl shadow-sm">
         <CardContent className="flex flex-wrap items-center gap-5">
-          <Avatar name={fullName} size="lg" />
+          <div className="flex flex-col items-center">
+            <Avatar name={fullName} size="lg" photoSrc={photoSrc} />
+            {photoControl}
+          </div>
           <div className="min-w-0 flex-1">
             <h2 className="text-3xl font-semibold text-foreground">{fullName}</h2>
             <p className="text-sm text-foreground">

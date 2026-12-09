@@ -1141,3 +1141,13 @@ export const clientPortalSettings = pgTable('client_portal_settings', {
   defaultLanguage: text('default_language').notNull().default('nl'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
+
+/** Pasfoto per kandidaat (aparte tabel, bestand in de private blob store). Alleen zichtbaar voor PHOTO_ROLES in de admin. */
+export const candidatePhotos = pgTable('candidate_photos', {
+  candidateId: uuid('candidate_id')
+    .primaryKey()
+    .references(() => candidates.id, { onDelete: 'cascade' }),
+  storagePath: text('storage_path').notNull(),
+  updatedBy: uuid('updated_by').references(() => profiles.id),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})

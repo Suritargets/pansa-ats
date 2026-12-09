@@ -3,11 +3,12 @@
  * WAT:    Detailpagina van één sollicitatie ("profile sketch") binnen de admin-shell.
  */
 
+import { CandidatePhotoControl } from '@/components/admin/CandidatePhotoControl'
 import { ApplicationTrainings } from '@/components/admin/ApplicationTrainings'
 import { getClientLanguageSettings } from '@/lib/portal-lang'
 import { notFound } from 'next/navigation'
 import { requireSession } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/roles'
+import { PHOTO_ROLES, STAFF_ROLES } from '@/lib/roles'
 import {
   getApplicationById,
   listApplicationDocuments,
@@ -21,6 +22,7 @@ import {
   listReferenceChecks,
   listShareableClientsForApplication,
   listStatusHistory,
+  listCandidatePhotoIds,
   listTrainings,
   listCandidateTrainingProgress,
   getCandidateAccount,
@@ -84,6 +86,8 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
   const preEmployment = buildPreEmploymentChecklist(application.candidate, documents)
   // Een recruiter beoordeelt maar beheert geen logins: alleen super_admin en hr_staff zien het portaal-kaartje.
   const canManageAccount = session.role === 'super_admin' || session.role === 'hr_staff'
+  const canSeePhoto = (PHOTO_ROLES as readonly string[]).includes(session.role)
+  const photoIds = canSeePhoto ? await listCandidatePhotoIds() : []
   const candidateAccount = canManageAccount ? await getCandidateAccount(application.candidate.id) : null
 
   return (
@@ -105,6 +109,12 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
             trainings={allTrainings.map((t) => ({ id: t.id, title: t.title, standard: t.standard }))}
             progress={trainingProgress.map((p) => ({ trainingId: p.trainingId, title: p.training.title, status: p.status }))}
           />
+        }
+        photoSrc={canSeePhoto && photoIds.includes(application.candidate.id) ? `/api/candidate-photo/${application.candidate.id}` : null}
+        photoControl={
+          canSeePhoto ? (
+            <CandidatePhotoControl candidateId={application.candidate.id} applicationId={application.id} hasPhoto={photoIds.includes(application.candidate.id)} />
+          ) : undefined
         }
         application={application}
         documents={documents}

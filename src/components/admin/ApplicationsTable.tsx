@@ -13,7 +13,7 @@ import { Avatar } from '@/components/admin/Avatar'
 import { formatDate } from '@/lib/utils'
 import type { ApplicationWithCandidate } from '@/types/database'
 
-export function ApplicationsTable({ applications }: { applications: ApplicationWithCandidate[] }) {
+export function ApplicationsTable({ applications, photoIds = [] }: { applications: ApplicationWithCandidate[]; photoIds?: string[] }) {
   return (
     <div className="overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-foreground/8">
       <Table>
@@ -44,7 +44,7 @@ export function ApplicationsTable({ applications }: { applications: ApplicationW
                 <TableCell className="text-muted-foreground tabular-nums">{i + 1}</TableCell>
                 <TableCell>
                   <Link href={`/admin/applications/${app.id}`} className="flex items-center gap-3 hover:underline">
-                    <Avatar name={name} size="sm" />
+                    <Avatar name={name} size="sm" photoSrc={photoIds.includes(app.candidate.id) ? `/api/candidate-photo/${app.candidate.id}` : null} />
                     <span>
                       <span className="block font-medium text-foreground">{name}</span>
                       <span className="block text-xs text-muted-foreground">
