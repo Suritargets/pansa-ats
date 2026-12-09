@@ -24,8 +24,8 @@ export default async function RequestStaffingPage({
     <PublicShell
       mode="bedrijven"
       eyebrow="Voor bedrijven"
-      title="Personeel aanvragen"
-      intro="Vraag hier gekwalificeerd personeel aan bij Pansa Group of Companies — we nemen na ontvangst contact met je op."
+      title="Bedrijf registreren en personeel aanvragen"
+      intro="Registreer je bedrijf en vraag gekwalificeerd personeel aan bij Pansa Group of Companies — we nemen na ontvangst contact met je op."
     >
       <div className="max-w-3xl rounded-2xl bg-white p-6 text-[#10150f] shadow-xl sm:p-8">
         <PublicVacancyRequestForm

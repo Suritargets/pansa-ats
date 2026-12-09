@@ -14,8 +14,8 @@ export default async function ApplyPage() {
     <PublicShell
       mode="werkzoeken"
       eyebrow="Werken bij Pansa"
-      title="Solliciteren"
-      intro="Vul je gegevens in om te solliciteren bij Pansa Group of Companies."
+      title="Registreren en solliciteren"
+      intro="Nieuw bij Pansa? Vul het registratieformulier in om je te registreren en te solliciteren bij Pansa Group of Companies."
     >
       <div className="max-w-3xl rounded-2xl bg-white p-6 text-[#10150f] shadow-xl sm:p-8">
         <ApplicationForm mode="public" companies={companies} jobCategories={jobCategories} />

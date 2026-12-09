@@ -15,6 +15,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import type { LucideIcon } from 'lucide-react'
 import {
+  UserPlus,
   BarChart3,
   Briefcase,
   Building2,
@@ -151,6 +152,13 @@ export function LandingPage({
                 NL
               </span>
               <Link
+                href={isCandidate ? '/apply' : '/request-staffing'}
+                className="flex items-center gap-2 rounded-lg bg-[var(--color-brand-yellow)] px-4 py-2 text-sm font-bold text-[#0b100c] transition-colors hover:bg-[#ffd94d] focus-visible:ring-4 focus-visible:ring-white/60 focus-visible:outline-none"
+              >
+                <UserPlus className="size-4" />
+                {isCandidate ? 'Registreren' : 'Bedrijf registreren'}
+              </Link>
+              <Link
                 href={isCandidate ? '/candidate' : '/client'}
                 className="flex items-center gap-2 rounded-lg border border-white/15 bg-black/40 px-4 py-2 text-sm font-semibold transition-colors hover:bg-white/10"
               >
@@ -182,6 +190,22 @@ export function LandingPage({
                 ? 'Solliciteer bij CCC H. Pansa & Sons N.V. en de andere bedrijven binnen de Pansa Group voor manpower- en outsourcing-plaatsingen.'
                 : 'Snel, betrouwbaar en professioneel personeel voor de industriële, technische en mijnbouwsector.'}
             </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link
+                href={isCandidate ? '/apply' : '/request-staffing'}
+                className="clip-tech-sm flex items-center gap-2 bg-[var(--color-brand-yellow)] px-6 py-3.5 font-heading text-lg font-semibold tracking-wide text-[#0b100c] uppercase hover:bg-[#ffd94d] focus-visible:ring-4 focus-visible:ring-white/60 focus-visible:outline-none"
+              >
+                <UserPlus className="size-5" />
+                {isCandidate ? 'Registreer als kandidaat' : 'Registreer je bedrijf'}
+              </Link>
+              <Link
+                href={isCandidate ? '/vacatures' : '/talentenpool'}
+                className="clip-tech-sm flex items-center gap-2 bg-black/50 px-6 py-3.5 font-heading text-lg font-semibold tracking-wide uppercase ring-1 ring-white/20 hover:bg-white/10 focus-visible:ring-4 focus-visible:ring-white/60 focus-visible:outline-none"
+              >
+                {isCandidate ? 'Bekijk vacatures' : 'Zoek kandidaten'}
+                <ChevronRight className="size-5" />
+              </Link>
+            </div>
           </section>
 
           {/* Zes kaarten */}
