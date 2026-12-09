@@ -72,11 +72,12 @@ const publicSelect = {
   posting: vacancyPostings,
 }
 
-// Geen postingrij = oud gedrag (zichtbaar zolang open). Wel een rij: alleen als gepubliceerd en niet verlopen.
+// Publiek alleen na expliciet publiceren op /admin/marketing: geen postingrij of published=false = niet zichtbaar.
+// Daarnaast moet de aanvraag open zijn, de publicatiedatum bereikt en de einddatum niet verstreken.
 const visibleCondition = () =>
   and(
     inArray(clientVacancyRequests.status, OPEN_VACANCY_STATUSES),
-    or(isNull(vacancyPostings.requestId), eq(vacancyPostings.published, true)),
+    eq(vacancyPostings.published, true),
     or(isNull(vacancyPostings.closingDate), gte(vacancyPostings.closingDate, new Date().toISOString().slice(0, 10))),
     or(isNull(vacancyPostings.publishFrom), lte(vacancyPostings.publishFrom, new Date().toISOString().slice(0, 10)))
   )

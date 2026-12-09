@@ -17,7 +17,7 @@ export default async function MarketingPage() {
 
   const items = rows.map(({ request, jobCategory, posting }) => {
     const title = posting?.title || jobCategory?.name || 'Vacature'
-    const phase = vacancyPhase({ requestStatus: request.status, published: posting?.published ?? true, publishFrom: posting?.publishFrom ?? null, closingDate: posting?.closingDate ?? null })
+    const phase = vacancyPhase({ requestStatus: request.status, published: posting?.published ?? false, publishFrom: posting?.publishFrom ?? null, closingDate: posting?.closingDate ?? null })
     const score = seoScore(
       seoChecks({
         title,

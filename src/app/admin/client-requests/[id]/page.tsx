@@ -24,7 +24,7 @@ export default async function VacancyAdminDetailPage({ params }: { params: Promi
   const posting = vacancy.posting
   const image = posting?.imagePath ? `/api/vacancy-image/${vacancy.id}` : branchePhoto(vacancy.jobCategory?.branche)
   const title = posting?.title || vacancy.jobCategory?.name || 'Vacature'
-  const phase = vacancyPhase({ requestStatus: vacancy.status, published: posting?.published ?? true, publishFrom: posting?.publishFrom ?? null, closingDate: posting?.closingDate ?? null })
+  const phase = vacancyPhase({ requestStatus: vacancy.status, published: posting?.published ?? false, publishFrom: posting?.publishFrom ?? null, closingDate: posting?.closingDate ?? null })
   const checks = seoChecks({
     title,
     seoTitle: posting?.seoTitle ?? null,
@@ -64,7 +64,7 @@ export default async function VacancyAdminDetailPage({ params }: { params: Promi
                 requirementsText: posting?.requirementsText ?? '',
                 offer: posting?.offer ?? '',
                 closingDate: posting?.closingDate ?? '',
-                published: posting?.published ?? true,
+                published: posting?.published ?? false,
                 hasImage: !!posting?.imagePath,
                 publishFrom: posting?.publishFrom ?? '',
                 slug: posting?.slug ?? '',
