@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><title>Pansa ATS rondleiding</title>
+<style>
+@font-face{font-family:Teko;src:url(fonts/teko.woff2);font-weight:300 700}
+@font-face{font-family:Mont;src:url(fonts/montserrat.woff2);font-weight:100 900}
+@font-face{font-family:Mont;src:url(fonts/montserrat-italic.woff2);font-weight:100 900;font-style:italic}
+*{box-sizing:border-box;margin:0}
+html,body{width:1280px;height:720px;overflow:hidden;background:#0b100c;font-family:Mont,sans-serif;color:#fff}
+#stage{position:relative;width:1280px;height:720px;overflow:hidden;background:radial-gradient(80% 70% at 70% 20%,#1d2a17 0%,#0b100c 70%)}
+.grid{position:absolute;inset:0;background-image:linear-gradient(rgba(141,198,63,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(141,198,63,.05) 1px,transparent 1px);background-size:48px 48px}
+.abs{position:absolute}
+.lime{color:#8dc63f}
+.h{font-family:Teko;font-weight:600;text-transform:uppercase;letter-spacing:.02em;line-height:.95}
+.title{font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:-.01em}
+.tech{clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}
+.win{background:#f4f6f2;color:#10150f;border-radius:14px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.side{background:#fff;border-right:1px solid #0001}
+.nav{height:30px;margin:8px 14px;border-radius:8px;background:#e8ede5;display:flex;align-items:center;padding:0 10px;font-size:13px;font-weight:600;color:#3a4636}
+.pill{border-radius:10px;background:#fff;border:1px solid #0001}
+.card{background:#fff;border-radius:14px;color:#10150f;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.cap{font-size:26px;font-weight:600;color:#fff;text-shadow:0 2px 12px #000}
+.btn{background:#8dc63f;color:#0b100c;font-weight:800;text-transform:uppercase;padding:12px 22px;font-size:15px}
+</style></head>
+<body><div id="stage">
+<div class="grid"></div>
+
+<!-- Scene 1: titel -->
+<div id="s1" class="abs" style="inset:0">
+  <img src="hero.jpg" class="abs" style="inset:0;width:100%;height:100%;object-fit:cover;opacity:.28">
+  <img id="logo" src="logo.png" class="abs" style="left:540px;top:150px;width:200px">
+  <div id="t1" class="abs title" style="left:0;width:1280px;top:350px;text-align:center;font-size:84px;color:#8dc63f">Pansa ATS</div>
+  <div id="t1b" class="abs h" style="left:0;width:1280px;top:450px;text-align:center;font-size:54px">Rondleiding in 30 seconden</div>
+</div>
+
+<!-- Scene 2-4: beheeromgeving -->
+<div id="admin" class="abs" style="left:120px;top:90px;width:1040px;height:540px">
+  <div class="win" style="width:1040px;height:540px;position:relative">
+    <div class="abs side" style="left:0;top:0;width:210px;height:540px">
+      <div class="abs h" style="left:16px;top:14px;font-size:26px;color:#1c7a36">Pansa Group</div>
+      <div style="margin-top:56px">
+        <div class="nav">Dashboard</div><div class="nav">Kandidaten</div><div class="nav">Sollicitaties</div>
+        <div class="nav">Vacatures</div><div class="nav">Marketing</div><div class="nav">Klanten</div><div class="nav">Instellingen</div>
+      </div>
+    </div>
+    <div class="abs" style="left:210px;top:0;right:0;height:64px;background:#fff;border-bottom:1px solid #0001"></div>
+    <div id="search" class="abs pill" style="left:240px;top:12px;width:440px;height:40px;padding:11px 14px;font-size:14px;color:#6b7667">Zoek kandidaten, klanten, pagina’s…</div>
+    <div id="bell" class="abs pill" style="left:780px;top:12px;width:40px;height:40px;text-align:center;font-size:20px;padding-top:7px">🔔</div>
+    <div id="qbtn" class="abs" style="left:836px;top:12px;width:40px;height:40px;border-radius:50%;border:1px solid #0003;background:#fff;text-align:center;font-weight:800;font-size:22px;padding-top:5px">?</div>
+    <div id="acct" class="abs" style="left:900px;top:12px;width:124px;height:40px;border-radius:20px;background:#134d2a;color:#fff;font-size:13px;font-weight:700;padding:12px 0 0 44px">Jij</div>
+    <div class="abs" style="left:240px;top:92px;width:230px;height:120px;border-radius:14px;background:#fff"></div>
+    <div class="abs" style="left:490px;top:92px;width:230px;height:120px;border-radius:14px;background:#fff"></div>
+    <div class="abs" style="left:740px;top:92px;width:260px;height:120px;border-radius:14px;background:#fff"></div>
+    <div class="abs" style="left:240px;top:232px;width:760px;height:270px;border-radius:14px;background:#fff"></div>
+    <!-- spotlight -->
+    <div id="spot" class="abs" style="border-radius:12px;box-shadow:0 0 0 2000px rgba(8,12,9,.78);outline:2px solid #fff9"></div>
+    <div id="click" class="abs" style="width:60px;height:60px;border-radius:50%;border:3px solid #8dc63f"></div>
+    <div id="tip" class="abs card" style="width:330px;padding:20px">
+      <div id="tipn" style="font-size:11px;font-weight:800;letter-spacing:.14em;color:#10150f88;text-transform:uppercase"></div>
+      <div id="tipt" class="h" style="font-size:30px;margin-top:4px"></div>
+      <div id="tipb" style="font-size:14px;line-height:1.5;margin-top:8px;color:#10150fcc"></div>
+      <div style="display:flex;gap:4px;margin-top:14px"><i id="b0" style="flex:1;height:4px;border-radius:2px"></i><i id="b1" style="flex:1;height:4px;border-radius:2px"></i><i id="b2" style="flex:1;height:4px;border-radius:2px"></i><i id="b3" style="flex:1;height:4px;border-radius:2px"></i></div>
+    </div>
+  </div>
+</div>
+
+<!-- Scene 5: portaal (telefoon) -->
+<div id="phone" class="abs" style="left:470px;top:50px;width:340px;height:620px;border-radius:40px;background:#f4f6f2;color:#10150f;border:8px solid #1c2a1c;overflow:hidden;box-shadow:0 30px 80px #000a">
+  <div class="abs" style="left:0;top:0;right:0;height:64px;background:#fff;border-bottom:1px solid #0001;font-weight:800;padding:20px;font-size:16px">Mijn sollicitaties</div>
+  <div class="abs" style="left:16px;top:84px;right:16px;height:90px;border-radius:14px;background:#fff"></div>
+  <div class="abs" style="left:16px;top:188px;right:16px;height:90px;border-radius:14px;background:#fff"></div>
+  <div class="abs" style="left:16px;top:292px;right:16px;height:90px;border-radius:14px;background:#fff"></div>
+  <div id="chat" class="abs" style="right:16px;bottom:96px;width:52px;height:52px;border-radius:50%;background:#134d2a;color:#fff;text-align:center;font-size:24px;padding-top:11px">💬</div>
+  <div id="bnav" class="abs" style="left:0;right:0;bottom:0;height:72px;background:#fff;border-top:1px solid #0001;display:flex;justify-content:space-around;padding-top:12px;font-size:11px;font-weight:700;color:#10150f99"><span>🏠<br>Home</span><span>💼<br>Vacatures</span><span>📄<br>Sollic.</span><span>👤<br>Profiel</span></div>
+  <div id="pspot" class="abs" style="border-radius:14px;box-shadow:0 0 0 2000px rgba(8,12,9,.78);outline:2px solid #fff9"></div>
+</div>
+<div id="pcard" class="abs card" style="left:840px;width:330px;padding:20px">
+  <div id="pcn" style="font-size:11px;font-weight:800;letter-spacing:.14em;color:#10150f88;text-transform:uppercase"></div>
+  <div id="pct" class="h" style="font-size:30px;margin-top:4px"></div>
+  <div id="pcb" style="font-size:14px;line-height:1.5;margin-top:8px;color:#10150fcc"></div>
+</div>
+
+<!-- Scene 6: afsluiter -->
+<div id="s6" class="abs" style="inset:0">
+  <div id="q6" class="abs" style="left:590px;top:150px;width:100px;height:100px;border-radius:50%;background:#8dc63f;color:#0b100c;text-align:center;font-size:64px;font-weight:900;padding-top:12px">?</div>
+  <div id="t6" class="abs h" style="left:0;width:1280px;top:290px;text-align:center;font-size:74px">Opnieuw bekijken?</div>
+  <div id="t6b" class="abs" style="left:0;width:1280px;top:380px;text-align:center;font-size:26px;color:#ffffffcc">Klik op <b class="lime">?</b> rechtsboven — in het beheer en in beide portalen.</div>
+  <div id="t6c" class="abs btn tech" style="left:490px;top:450px;width:300px;text-align:center;font-size:18px;padding:16px">Succes met Pansa ATS</div>
+</div>
+
+<div id="cap" class="abs cap" style="left:0;width:1280px;bottom:34px;text-align:center"></div>
+<div id="fade" class="abs" style="inset:0;background:#0b100c;pointer-events:none"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const seg=(t,a,b)=>ease(clamp((t-a)/(b-a)));
+const DUR=32;
+const ADMIN=[
+ {t:'Navigatie',b:'Het menu is gegroepeerd: kandidaten, sollicitaties, vacatures, klanten, marketing en instellingen.',r:[0,0,210,540],c:'Menu links'},
+ {t:'Snel zoeken',b:'Zoek kandidaten, klanten en pagina’s in één keer.',r:[230,8,460,48],c:'Zoek alles in één keer'},
+ {t:'Meldingen',b:'Nieuwe sollicitaties, aanvragen en taken in één oogopslag.',r:[772,8,56,48],c:'Meldingen'},
+ {t:'Je account',b:'Je gegevens en uitloggen.',r:[892,8,140,48],c:'Je account'},
+];
+const PH=[
+ {t:'Menu',b:'Naar je overzicht, vacatures en profiel.',r:[0,532,324,72],c:'Menu onderaan'},
+ {t:'Assistent',b:'Vragen over je sollicitatie? De assistent staat klaar.',r:[254,454,56,56],c:'Chat-assistent'},
+];
+function setRect(el,r,pad=8,p=1){el.style.left=(r[0]-pad)+'px';el.style.top=(r[1]-pad)+'px';el.style.width=(r[2]+pad*2)+'px';el.style.height=(r[3]+pad*2)+'px';el.style.opacity=p}
+function render(t){
+  const vis=(el,on)=>el.style.display=on?'block':'none';
+  // scenes: 0-4 titel, 4-8 welkom(klik ?), 8-24 admin stappen (4x4s), 24-28 portaal, 28-32 slot
+  vis($('s1'),t<4.6); vis($('admin'),t>=4&&t<24.6); vis($('phone'),t>=24&&t<28.6); vis($('pcard'),t>=24&&t<28.6); vis($('s6'),t>=28);
+  // 1
+  $('logo').style.transform=`scale(${.7+.3*seg(t,0,1.2)})`;$('logo').style.opacity=seg(t,0,.8);
+  $('t1').style.opacity=seg(t,.8,1.6);$('t1').style.transform=`translateY(${(1-seg(t,.8,1.6))*30}px)`;
+  $('t1b').style.opacity=seg(t,1.6,2.4);
+  // admin
+  const spot=$('spot'),tip=$('tip'),click=$('click'),cap=$('cap');
+  cap.textContent='';
+  let step=-1;
+  if(t>=4&&t<24.6){
+    const lt=t-4;
+    $('admin').style.opacity=seg(t,4,4.8);$('admin').style.transform=`translateY(${(1-seg(t,4,4.8))*40}px)`;
+    // ? pulseren
+    const pulse=t<8?1+.12*Math.sin(t*6):1;$('qbtn').style.transform=`scale(${pulse})`;$('qbtn').style.background=t<8.2?'#8dc63f':'#fff';
+    if(t<8.2){
+      cap.textContent=t<6?'Nieuw? Klik op het vraagteken rechtsboven':'De rondleiding start automatisch bij je eerste bezoek';
+      spot.style.opacity=0;tip.style.opacity=0;
+      const cp=seg(t,5.5,7.2);click.style.left=(836-10+(1-cp)*-0)+'px';click.style.top=(12-10)+'px';
+      const k=clamp((t-7.2)/.9);click.style.opacity=t<7.2?0:1-k;click.style.transform=`scale(${.4+k*1.6})`;
+      click.style.left='826px';
+    } else {
+      click.style.opacity=0;
+      step=Math.min(3,Math.floor((t-8.2)/4));
+      const s=ADMIN[step];const p=seg(t,8.2+step*4,8.2+step*4+.6);
+      setRect(spot,s.r,8,p);
+      // positie kaart
+      const left=step===0?s.r[0]+s.r[2]+24:Math.min(700,Math.max(240,s.r[0]-100));
+      const top=step===0?160:s.r[1]+s.r[3]+30;
+      tip.style.left=left+'px';tip.style.top=top+'px';tip.style.opacity=p;tip.style.transform=`translateY(${(1-p)*14}px)`;
+      $('tipn').textContent=`Stap ${step+2} van 6`;$('tipt').textContent=s.t;$('tipb').textContent=s.b;
+      for(let i=0;i<4;i++)$('b'+i).style.background=i<=step?'#8dc63f':'#0001';
+      cap.textContent=s.c;
+    }
+  }
+  if(t<8.2){spot.style.opacity=0}
+  // phone
+  if(t>=24&&t<28.6){
+    $('phone').style.opacity=seg(t,24,24.8);$('phone').style.transform=`translateY(${(1-seg(t,24,24.8))*40}px)`;
+    const s=t<26.3?PH[0]:PH[1];const p=seg(t,t<26.3?24.6:26.3,t<26.3?25.2:26.9);
+    const r=[s.r[0],s.r[1]-0,s.r[2],s.r[3]];setRect($('pspot'),r,t<26.3?0:4,p);
+    $('pcard').style.top=(t<26.3?460:260)+'px';
+    $('pcn').textContent=`Stap ${t<26.3?2:3} van 5`;$('pct').textContent=s.t;$('pcb').textContent=s.b;
+    $('pcard').style.opacity=p;cap.textContent=s.c+' — ook op je telefoon';
+  }
+  // 6
+  if(t>=28){
+    const p=seg(t,28,28.8);$('q6').style.transform=`scale(${.6+.4*p})`;$('q6').style.opacity=p;
+    $('t6').style.opacity=seg(t,28.4,29.2);$('t6b').style.opacity=seg(t,29,29.8);$('t6c').style.opacity=seg(t,29.6,30.4);
+  }
+  $('fade').style.opacity=Math.max(1-seg(t,0,.5),seg(t,31.4,32));
+}
+window.render=render;
+const m=/[?&]t=([\d.]+)/.exec(location.search);
+if(m)render(parseFloat(m[1]));else{const t0=performance.now();(function f(){render(((performance.now()-t0)/1000)%DUR);requestAnimationFrame(f)})()}
+</script></body></html>
