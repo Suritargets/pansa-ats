@@ -17,8 +17,11 @@ const teko = Teko({
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
-  title: "Pansa ATS",
-  description: "Applicant Tracking System — Pansa Group of Companies",
+  title: { default: "Pansa Group of Companies | Werken & personeel", template: "%s" },
+  description: "Vacatures, solliciteren en personeel aanvragen bij Pansa Group of Companies in Suriname.",
+  applicationName: "Pansa ATS",
+  openGraph: { type: "website", siteName: "Pansa Group of Companies", locale: "nl_NL" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({
