@@ -17,13 +17,16 @@ import { Avatar } from '@/components/admin/Avatar'
 import { StatusBadge } from '@/components/admin/StatusBadge'
 import { ClientFeedbackForm } from '@/components/client/ClientFeedbackForm'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { formatDate } from '@/lib/utils'
+import { getClientLang } from '@/lib/portal-lang'
+import { formatPortalDate, portalT } from '@/lib/portal-i18n'
 
 export default async function ClientApplicationDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await requireSession(['client'], '/client')
   if (!session.clientId) redirect('/client')
 
   const { id } = await params
+  const { lang } = await getClientLang(session.clientId)
+  const t = portalT(lang)
   const application = await getSharedApplicationForClient(id, session.clientId)
   if (!application) notFound()
 
@@ -32,7 +35,7 @@ export default async function ClientApplicationDetailPage({ params }: { params: 
   const location = [candidate.residence, candidate.district].filter(Boolean).join(', ') || null
 
   return (
-    <PortalShell variant="client" session={session} wide title="Kandidaat profiel" back="/client/candidates" bottomNav>
+    <PortalShell variant="client" session={session} wide title={t.candidateProfile} back="/client/candidates" bottomNav>
       <WhiteCard className="flex items-center gap-4">
         <Avatar name={fullName} size="lg" />
         <span className="min-w-0 flex-1">
@@ -45,30 +48,30 @@ export default async function ClientApplicationDetailPage({ params }: { params: 
             </span>
           )}
         </span>
-        <StatusBadge status={application.status} />
+        <StatusBadge status={application.status} lang={lang} />
       </WhiteCard>
 
       <Tabs defaultValue="overzicht" className="mt-4">
         <TabsList className="h-10 w-full bg-black/5">
-          <TabsTrigger value="overzicht" className="text-[#10150f]/80">Overzicht</TabsTrigger>
-          <TabsTrigger value="cv" className="text-[#10150f]/80">CV</TabsTrigger>
-          <TabsTrigger value="feedback" className="text-[#10150f]/80">Feedback</TabsTrigger>
+          <TabsTrigger value="overzicht" className="text-[#10150f]/80">{t.tabOverview}</TabsTrigger>
+          <TabsTrigger value="cv" className="text-[#10150f]/80">{t.tabCv}</TabsTrigger>
+          <TabsTrigger value="feedback" className="text-[#10150f]/80">{t.tabFeedback}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overzicht" className="space-y-4 pt-4">
           <WhiteCard>
             <dl className="space-y-3 text-sm">
-              <Row icon={Briefcase} label="Werkervaring" value={candidate.yearsExperience ? `${candidate.yearsExperience} jaar` : null} />
-              <Row icon={GraduationCap} label="Opleiding" value={candidate.education[0] ? `${candidate.education[0].level}${candidate.education[0].fieldOfStudy ? ` — ${candidate.education[0].fieldOfStudy}` : ''}` : null} />
-              <Row icon={MapPin} label="Locatie" value={location} />
-              <Row icon={Calendar} label="Beschikbaar" value={candidate.availabilityDate ? formatDate(candidate.availabilityDate) : 'Per direct'} />
+              <Row icon={Briefcase} label={t.experience} value={candidate.yearsExperience ? t.years(Number(candidate.yearsExperience)) : null} />
+              <Row icon={GraduationCap} label={t.education} value={candidate.education[0] ? `${candidate.education[0].level}${candidate.education[0].fieldOfStudy ? ` — ${candidate.education[0].fieldOfStudy}` : ''}` : null} />
+              <Row icon={MapPin} label={t.location} value={location} />
+              <Row icon={Calendar} label={t.available} value={candidate.availabilityDate ? formatPortalDate(candidate.availabilityDate, lang) : t.immediately} />
             </dl>
           </WhiteCard>
 
           <WhiteCard>
-            <h3 className="mb-2 font-bold">Vaardigheden</h3>
+            <h3 className="mb-2 font-bold">{t.skills}</h3>
             {candidate.skills.length === 0 && candidate.certifications.length === 0 ? (
-              <p className="text-sm text-[#5b6558]">Nog geen vaardigheden vastgelegd.</p>
+              <p className="text-sm text-[#5b6558]">{t.noSkills}</p>
             ) : (
               <div className="flex flex-wrap gap-1.5">
                 {candidate.skills.map((skill) => (
@@ -86,19 +89,19 @@ export default async function ClientApplicationDetailPage({ params }: { params: 
           </WhiteCard>
 
           <a
-            href={`mailto:humanresource@hpsnv.com?subject=${encodeURIComponent(`Kandidaat ${fullName} (${application.positionApplied})`)}`}
+            href={`mailto:humanresource@hpsnv.com?subject=${encodeURIComponent(t.contactSubject(fullName, application.positionApplied))}`}
             className="flex items-center justify-center gap-2 rounded-2xl bg-[var(--color-brand-green)] px-5 py-4 text-base font-bold text-white"
           >
             <Mail className="size-5" />
-            Contact opnemen met Pansa HR
+            {t.contactHrCta}
           </a>
         </TabsContent>
 
         <TabsContent value="cv" className="space-y-4 pt-4">
           <WhiteCard>
-            <h3 className="mb-2 font-bold">Werkervaring</h3>
+            <h3 className="mb-2 font-bold">{t.experience}</h3>
             {candidate.workHistory.length === 0 ? (
-              <p className="text-sm text-[#5b6558]">Geen werkervaring vastgelegd.</p>
+              <p className="text-sm text-[#5b6558]">{t.noWorkHistory}</p>
             ) : (
               <ul className="space-y-3">
                 {candidate.workHistory.map((entry, i) => (
@@ -115,13 +118,13 @@ export default async function ClientApplicationDetailPage({ params }: { params: 
           </WhiteCard>
           {candidate.education.length > 0 && (
             <WhiteCard>
-              <h3 className="mb-2 font-bold">Opleiding</h3>
+              <h3 className="mb-2 font-bold">{t.education}</h3>
               <ul className="space-y-1.5 text-sm">
                 {candidate.education.map((entry, i) => (
                   <li key={i}>
                     {entry.level}
                     {entry.fieldOfStudy ? ` — ${entry.fieldOfStudy}` : ''}{' '}
-                    <span className="text-xs text-[#5b6558]">({entry.completed ? 'afgerond' : 'niet afgerond'})</span>
+                    <span className="text-xs text-[#5b6558]">({entry.completed ? t.completed : t.notCompleted})</span>
                   </li>
                 ))}
               </ul>
@@ -131,13 +134,13 @@ export default async function ClientApplicationDetailPage({ params }: { params: 
             <WhiteCard className="space-y-3 text-sm">
               {candidate.languageSkills && (
                 <div>
-                  <h3 className="font-bold">Talen</h3>
+                  <h3 className="font-bold">{t.languagesLabel}</h3>
                   <p className="text-[#3f4a3d]">{candidate.languageSkills}</p>
                 </div>
               )}
               {candidate.personalCompetencies && (
                 <div>
-                  <h3 className="font-bold">Persoonlijke competenties</h3>
+                  <h3 className="font-bold">{t.competencies}</h3>
                   <p className="text-[#3f4a3d]">{candidate.personalCompetencies}</p>
                 </div>
               )}
@@ -147,9 +150,9 @@ export default async function ClientApplicationDetailPage({ params }: { params: 
 
         <TabsContent value="feedback" className="pt-4">
           <WhiteCard>
-            <h3 className="mb-1 font-bold">Uw feedback</h3>
-            <p className="mb-3 text-xs text-[#5b6558]">Gedeeld op {formatDate(application.share.sharedAt)}. Pansa HR ziet uw feedback direct.</p>
-            <ClientFeedbackForm applicationId={application.id} initialFeedback={application.share.clientFeedback ?? ''} />
+            <h3 className="mb-1 font-bold">{t.yourFeedback}</h3>
+            <p className="mb-3 text-xs text-[#5b6558]">{t.feedbackHint(formatPortalDate(application.share.sharedAt, lang))}</p>
+            <ClientFeedbackForm lang={lang} applicationId={application.id} initialFeedback={application.share.clientFeedback ?? ''} />
           </WhiteCard>
         </TabsContent>
       </Tabs>

@@ -3,6 +3,7 @@
  * WAT:    Detailpagina van één sollicitatie ("profile sketch") binnen de admin-shell.
  */
 
+import { getClientLanguageSettings } from '@/lib/portal-lang'
 import { notFound } from 'next/navigation'
 import { requireSession } from '@/lib/auth'
 import { STAFF_ROLES } from '@/lib/roles'
@@ -58,6 +59,10 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
     listApplicationShares(id),
     listStatusHistory(id),
   ])
+  // Talen van de klantzone per client (voor het delen-paneel).
+  const clientIds = [...new Set([...shareableClients.map((c) => c.id), ...shares.map((s) => s.client.id)])]
+  const clientLanguages: Record<string, string[]> = {}
+  await Promise.all(clientIds.map(async (cid) => { clientLanguages[cid] = (await getClientLanguageSettings(cid)).languages }))
 
   const dossierItems = buildDossierIndex({
     candidate: application.candidate,
@@ -98,6 +103,7 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
         onboardingProgress={onboardingProgress}
         shareableClients={shareableClients}
         shares={shares}
+        clientLanguages={clientLanguages}
         statusHistory={statusHistory}
         dossierItems={dossierItems}
         preEmployment={preEmployment}

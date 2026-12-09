@@ -12,12 +12,14 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { and, eq } from 'drizzle-orm'
+import { PORTAL_LANGS, type PortalLang } from '@/lib/portal-i18n'
 import { db } from '@/lib/db'
 import { requireSession } from '@/lib/auth'
 import { logAuditEvent } from '@/lib/audit'
 import { STAFF_ROLES } from '@/lib/roles'
 import {
   clientCandidateShares,
+  clientPortalSettings,
   clientVacancyRequests,
   type JobScopeEntry,
   type VacancyRequestStatus,
@@ -25,8 +27,23 @@ import {
 
 // --- Staff: profielen delen ---
 
-export async function shareApplicationWithClient(applicationId: string, clientId: string): Promise<void> {
+export async function shareApplicationWithClient(applicationId: string, clientId: string, languages?: string[]): Promise<void> {
   const session = await requireSession([...STAFF_ROLES])
+
+  // HR kiest welke talen de klantzone voor deze client toont (minstens één; standaard Nederlands + Engels).
+  if (languages) {
+    const picked = PORTAL_LANGS.filter((l) => languages.includes(l))
+    const langs: PortalLang[] = picked.length > 0 ? picked : ['nl']
+    const defaultLanguage = langs.includes('nl') ? 'nl' : langs[0]
+    try {
+      await db
+        .insert(clientPortalSettings)
+        .values({ clientId, languages: langs, defaultLanguage })
+        .onConflictDoUpdate({ target: clientPortalSettings.clientId, set: { languages: langs, defaultLanguage, updatedAt: new Date() } })
+    } catch {
+      // Migratie 0018 nog niet toegepast: delen gaat gewoon door, de klantzone blijft dan NL + EN.
+    }
+  }
 
   await db
     .insert(clientCandidateShares)

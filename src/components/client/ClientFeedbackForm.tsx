@@ -5,8 +5,10 @@ import { useRouter } from 'next/navigation'
 import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
 import { submitClientFeedback } from '@/services/client-portal'
+import { portalT, type PortalLang } from '@/lib/portal-i18n'
 
-export function ClientFeedbackForm({ applicationId, initialFeedback }: { applicationId: string; initialFeedback: string }) {
+export function ClientFeedbackForm({ applicationId, initialFeedback, lang }: { applicationId: string; initialFeedback: string; lang: PortalLang }) {
+  const t = portalT(lang)
   const router = useRouter()
   const [feedback, setFeedback] = useState(initialFeedback)
   const [isPending, startTransition] = useTransition()
@@ -21,9 +23,9 @@ export function ClientFeedbackForm({ applicationId, initialFeedback }: { applica
 
   return (
     <form onSubmit={submit} className="space-y-2">
-      <Textarea value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder="Uw feedback over deze kandidaat..." />
+      <Textarea value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder={t.feedbackPlaceholder} />
       <Button type="submit" disabled={isPending}>
-        {isPending ? 'Bezig...' : 'Feedback opslaan'}
+        {isPending ? t.busy : t.feedbackSave}
       </Button>
     </form>
   )

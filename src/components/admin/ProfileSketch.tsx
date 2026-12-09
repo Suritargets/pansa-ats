@@ -91,6 +91,7 @@ export function ProfileSketch({
   onboardingProgress,
   shareableClients,
   shares,
+  clientLanguages,
   statusHistory,
   dossierItems,
   preEmployment,
@@ -107,6 +108,7 @@ export function ProfileSketch({
   onboardingProgress: OnboardingProgressRow[]
   shareableClients: Client[]
   shares: (ClientCandidateShareRow & { client: Client })[]
+  clientLanguages: Record<string, string[]>
   statusHistory: ApplicationStatusHistoryRow[]
   dossierItems: DossierItem[]
   preEmployment: { items: PreEmploymentItem[]; ready: boolean }
@@ -515,7 +517,7 @@ export function ProfileSketch({
               <CardTitle className="text-sm tracking-wide text-muted-foreground uppercase">Delen met client</CardTitle>
             </CardHeader>
             <CardContent>
-              <ShareWithClient applicationId={application.id} shareableClients={shareableClients} shares={shares} />
+              <ShareWithClient applicationId={application.id} shareableClients={shareableClients} shares={shares} clientLanguages={clientLanguages} />
             </CardContent>
           </Card>
         </div>

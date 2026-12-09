@@ -1124,3 +1124,13 @@ export const vacancyPostings = pgTable('vacancy_postings', {
   updatedBy: uuid('updated_by').references(() => profiles.id),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
+
+/** Taalinstellingen van de klantzone per client (aparte tabel; geen rij = Nederlands + Engels, standaard Nederlands). */
+export const clientPortalSettings = pgTable('client_portal_settings', {
+  clientId: uuid('client_id')
+    .primaryKey()
+    .references(() => clients.id, { onDelete: 'cascade' }),
+  languages: text('languages').array().notNull().default(['nl', 'en']),
+  defaultLanguage: text('default_language').notNull().default('nl'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})

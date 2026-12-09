@@ -12,21 +12,15 @@ import { requireSession } from '@/lib/auth'
 import { getClientById, listOwnVacancyRequestsForClient, listSharedApplicationsForClient } from '@/services/queries'
 import { logoutAction } from '@/services/auth-actions'
 import { PortalShell, SectionTitle, WhiteCard } from '@/components/portal/PortalShell'
-import { formatDate } from '@/lib/utils'
-import type { VacancyRequestStatus } from '@/types/database'
-
-const STATUS_LABELS: Record<VacancyRequestStatus, string> = {
-  submitted: 'Verstuurd',
-  reviewing: 'In behandeling',
-  approved: 'Goedgekeurd',
-  fulfilled: 'Vervuld',
-  rejected: 'Afgewezen',
-}
+import { getClientLang } from '@/lib/portal-lang'
+import { formatPortalDate, portalT } from '@/lib/portal-i18n'
 
 export default async function ClientMorePage() {
   const session = await requireSession(['client'], '/client')
   if (!session.clientId) redirect('/client')
 
+  const { lang } = await getClientLang(session.clientId)
+  const t = portalT(lang)
   const [client, applications, requests] = await Promise.all([
     getClientById(session.clientId),
     listSharedApplicationsForClient(session.clientId),
@@ -36,21 +30,21 @@ export default async function ClientMorePage() {
 
   const open = requests.filter((r) => ['submitted', 'reviewing', 'approved'].includes(r.status)).length
   const stats = [
-    { value: open, label: 'Actieve aanvragen' },
-    { value: applications.length, label: 'Gedeelde profielen' },
-    { value: applications.filter((a) => a.status === 'active').length, label: 'Geplaatst' },
-    { value: applications.filter((a) => a.status === 'onboarding').length, label: 'In onboarding' },
+    { value: open, label: t.statActiveRequests },
+    { value: applications.length, label: t.statShared },
+    { value: applications.filter((a) => a.status === 'active').length, label: t.statPlacedShort },
+    { value: applications.filter((a) => a.status === 'onboarding').length, label: t.statOnboarding },
   ]
 
   return (
-    <PortalShell variant="client" session={session} title="Bedrijfsprofiel" back="/client/dashboard">
+    <PortalShell variant="client" session={session} title={t.companyProfile} back="/client/dashboard">
       <WhiteCard className="flex items-center gap-4">
         <span className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-brand-deep)] text-white">
           <Building2 className="size-8" />
         </span>
         <span className="min-w-0">
           <span className="block text-xl font-bold">{client.name}</span>
-          <span className="block text-sm text-[#5b6558]">{client.industry || 'Sector niet ingevuld'}</span>
+          <span className="block text-sm text-[#5b6558]">{client.industry || t.sectorMissing}</span>
           {client.address && <span className="block text-xs text-[#8a9486]">{client.address}</span>}
         </span>
       </WhiteCard>
@@ -64,9 +58,9 @@ export default async function ClientMorePage() {
         ))}
       </div>
 
-      <SectionTitle title="Recente vacatures" href="/client/requests" />
+      <SectionTitle title={t.recentVacancies} href="/client/requests" linkLabel={t.seeAll} />
       {requests.length === 0 ? (
-        <WhiteCard className="text-sm text-[#5b6558]">Nog geen aanvragen. Plaats uw eerste aanvraag onder Vacatures.</WhiteCard>
+        <WhiteCard className="text-sm text-[#5b6558]">{t.noRequestsPlace}</WhiteCard>
       ) : (
         <ul className="space-y-2">
           {requests.slice(0, 3).map((r) => (
@@ -74,14 +68,14 @@ export default async function ClientMorePage() {
               <Link href="/client/requests" className="flex items-center gap-3 rounded-2xl bg-white p-3 text-[#10150f] shadow-sm">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-bold">
-                    {r.jobCategory?.name ?? 'Onbekende functie'} × {r.quantity}
+                    {r.jobCategory?.name ?? t.unknownRole} × {r.quantity}
                   </span>
                   <span className="block text-xs text-[#5b6558]">
-                    {formatDate(r.createdAt)}
+                    {formatPortalDate(r.createdAt, lang)}
                     {r.referenceNumber ? ` · ${r.referenceNumber}` : ''}
                   </span>
                 </span>
-                <span className="rounded-full bg-[#1c9848]/12 px-2.5 py-0.5 text-xs font-semibold text-[#146d34]">{STATUS_LABELS[r.status]}</span>
+                <span className="rounded-full bg-[#1c9848]/12 px-2.5 py-0.5 text-xs font-semibold text-[#146d34]">{t.reqStatus[r.status]}</span>
                 <ChevronRight className="size-4 text-[#8a9486]" />
               </Link>
             </li>
@@ -89,7 +83,7 @@ export default async function ClientMorePage() {
         </ul>
       )}
 
-      <SectionTitle title="Contact Pansa HR" />
+      <SectionTitle title={t.contactHr} />
       <WhiteCard className="space-y-2.5 text-sm">
         <a href="mailto:humanresource@hpsnv.com" className="flex items-center gap-3">
           <Mail className="size-4 text-[#1c9848]" />
@@ -104,7 +98,7 @@ export default async function ClientMorePage() {
       <form action={logoutAction.bind(null, '/client')} className="mt-8">
         <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-xl border border-black/15 px-4 py-3 text-sm font-semibold text-[#10150f]/80 hover:bg-black/5">
           <LogOut className="size-4" />
-          Uitloggen
+          {t.logout}
         </button>
       </form>
     </PortalShell>

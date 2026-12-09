@@ -12,13 +12,14 @@ import { listSharedApplicationsForClient } from '@/services/queries'
 import { PortalShell, ChipBar, WhiteCard } from '@/components/portal/PortalShell'
 import { Avatar } from '@/components/admin/Avatar'
 import { StatusBadge } from '@/components/admin/StatusBadge'
-import { formatDate } from '@/lib/utils'
+import { getClientLang } from '@/lib/portal-lang'
+import { formatPortalDate, portalT } from '@/lib/portal-i18n'
 import type { ApplicationStatus } from '@/types/database'
 
-const FILTERS: Record<string, { label: string; statuses: ApplicationStatus[] }> = {
-  shortlist: { label: 'Shortlist', statuses: ['shortlisted'] },
-  gesprek: { label: 'Gesprek', statuses: ['interview', 'offer'] },
-  geplaatst: { label: 'Geplaatst', statuses: ['onboarding', 'active'] },
+const FILTERS: Record<string, { label: 'filterShortlist' | 'filterInterview' | 'filterPlaced'; statuses: ApplicationStatus[] }> = {
+  shortlist: { label: 'filterShortlist', statuses: ['shortlisted'] },
+  gesprek: { label: 'filterInterview', statuses: ['interview', 'offer'] },
+  geplaatst: { label: 'filterPlaced', statuses: ['onboarding', 'active'] },
 }
 
 export default async function ClientCandidatesPage({ searchParams }: { searchParams: Promise<{ filter?: string }> }) {
@@ -26,17 +27,19 @@ export default async function ClientCandidatesPage({ searchParams }: { searchPar
   if (!session.clientId) redirect('/client')
 
   const { filter } = await searchParams
+  const { lang } = await getClientLang(session.clientId)
+  const t = portalT(lang)
   const all = await listSharedApplicationsForClient(session.clientId)
   const active = filter ? FILTERS[filter] : undefined
   const shown = active ? all.filter((a) => active.statuses.includes(a.status)) : all
 
   return (
-    <PortalShell variant="client" session={session} wide title="Kandidaten" back="/client/dashboard">
+    <PortalShell variant="client" session={session} wide title={t.candidates} back="/client/dashboard">
       <ChipBar
         chips={[
-          { label: `Alle (${all.length})`, href: '/client/candidates', active: !active },
+          { label: t.all(all.length), href: '/client/candidates', active: !active },
           ...Object.entries(FILTERS).map(([key, f]) => ({
-            label: f.label,
+            label: t[f.label],
             href: `/client/candidates?filter=${key}`,
             active: filter === key,
           })),
@@ -45,7 +48,7 @@ export default async function ClientCandidatesPage({ searchParams }: { searchPar
 
       {shown.length === 0 ? (
         <WhiteCard className="mt-4 text-sm text-[#5b6558]">
-          {all.length === 0 ? 'Nog geen profielen met u gedeeld.' : 'Geen kandidaten in deze groep.'}
+          {all.length === 0 ? t.noneShared : t.noneInGroup}
         </WhiteCard>
       ) : (
         <ul className="mt-4 space-y-2.5 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
@@ -58,9 +61,9 @@ export default async function ClientCandidatesPage({ searchParams }: { searchPar
                     {app.candidate.firstName} {app.candidate.lastName}
                   </span>
                   <span className="block truncate text-sm text-[#5b6558]">{app.positionApplied}</span>
-                  <span className="block text-xs text-[#8a9486]">Gedeeld {formatDate(app.share.sharedAt)}</span>
+                  <span className="block text-xs text-[#8a9486]">{t.sharedOnCap(formatPortalDate(app.share.sharedAt, lang))}</span>
                 </span>
-                <StatusBadge status={app.status} />
+                <StatusBadge status={app.status} lang={lang} />
                 <ChevronRight className="size-4 shrink-0 text-[#8a9486]" />
               </Link>
             </li>

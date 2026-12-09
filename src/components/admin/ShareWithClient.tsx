@@ -19,19 +19,33 @@ export function ShareWithClient({
   applicationId,
   shareableClients,
   shares,
+  clientLanguages,
 }: {
   applicationId: string
   shareableClients: Client[]
   shares: (ClientCandidateShareRow & { client: Client })[]
+  /** Toegestane klantzone-talen per client-id. */
+  clientLanguages: Record<string, string[]>
 }) {
   const router = useRouter()
   const [selected, setSelected] = useState('')
+  const [langs, setLangs] = useState<string[]>(['nl', 'en'])
   const [isPending, startTransition] = useTransition()
 
+  function pickClient(id: string) {
+    setSelected(id)
+    // Bestaande taalinstelling van deze client vooraf aanvinken.
+    setLangs(clientLanguages[id] ?? ['nl', 'en'])
+  }
+
+  function toggleLang(lang: string) {
+    setLangs((cur) => (cur.includes(lang) ? cur.filter((l) => l !== lang) : [...cur, lang]))
+  }
+
   function share() {
-    if (!selected) return
+    if (!selected || langs.length === 0) return
     startTransition(async () => {
-      await shareApplicationWithClient(applicationId, selected)
+      await shareApplicationWithClient(applicationId, selected, langs)
       setSelected('')
       router.refresh()
     })
@@ -50,7 +64,10 @@ export function ShareWithClient({
       <ul className="space-y-2">
         {shares.map((share) => (
           <li key={share.id} className="flex items-center justify-between rounded-lg border border-border px-3 py-2 text-sm">
-            <span>{share.client.name}</span>
+            <span>
+              {share.client.name}
+              <span className="ml-2 text-xs text-muted-foreground uppercase">{(clientLanguages[share.client.id] ?? ['nl', 'en']).join(' · ')}</span>
+            </span>
             <Button variant="ghost" disabled={isPending} onClick={() => unshare(share.id)}>
               Ontdelen
             </Button>
@@ -58,8 +75,9 @@ export function ShareWithClient({
         ))}
       </ul>
       {shareableClients.length > 0 && (
+        <div className="space-y-2">
         <div className="flex gap-2">
-          <select value={selected} onChange={(e) => setSelected(e.target.value)} className={cn(selectClasses)}>
+          <select value={selected} onChange={(e) => pickClient(e.target.value)} className={cn(selectClasses)}>
             <option value="">Kies een client...</option>
             {shareableClients.map((client) => (
               <option key={client.id} value={client.id}>
@@ -67,9 +85,20 @@ export function ShareWithClient({
               </option>
             ))}
           </select>
-          <Button disabled={!selected || isPending} onClick={share}>
+          <Button disabled={!selected || langs.length === 0 || isPending} onClick={share}>
             Delen
           </Button>
+        </div>
+        <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          <legend className="sr-only">Taal van de klantzone</legend>
+          <span className="text-muted-foreground">Klantzone in:</span>
+          {[['nl', 'Nederlands'], ['en', 'English']].map(([code, label]) => (
+            <label key={code} className="flex items-center gap-1.5">
+              <input type="checkbox" checked={langs.includes(code)} onChange={() => toggleLang(code)} /> {label}
+            </label>
+          ))}
+          <span className="text-xs text-muted-foreground">Geldt voor alle gedeelde profielen van deze client.</span>
+        </fieldset>
         </div>
       )}
     </div>

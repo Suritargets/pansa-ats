@@ -10,16 +10,9 @@ import { requireSession } from '@/lib/auth'
 import { listInterviewQuestions, listJobCategories, listOwnVacancyRequestsForClient } from '@/services/queries'
 import { PortalShell, WhiteCard } from '@/components/portal/PortalShell'
 import { VacancyRequestForm } from '@/components/client/VacancyRequestForm'
-import { formatDate } from '@/lib/utils'
+import { getClientLang } from '@/lib/portal-lang'
+import { formatPortalDate, portalT } from '@/lib/portal-i18n'
 import type { VacancyRequestStatus } from '@/types/database'
-
-const STATUS_LABELS: Record<VacancyRequestStatus, string> = {
-  submitted: 'Verstuurd',
-  reviewing: 'In behandeling',
-  approved: 'Goedgekeurd',
-  fulfilled: 'Vervuld',
-  rejected: 'Afgewezen',
-}
 
 const STATUS_CLASSES: Record<VacancyRequestStatus, string> = {
   submitted: 'bg-[#f8cc39]/25 text-[#7a5d00]',
@@ -34,6 +27,8 @@ export default async function ClientRequestsPage({ searchParams }: { searchParam
   if (!session.clientId) redirect('/client')
 
   const { saved } = await searchParams
+  const { lang } = await getClientLang(session.clientId)
+  const t = portalT(lang)
   const [jobCategories, requests, workExperienceQuestions] = await Promise.all([
     listJobCategories(),
     listOwnVacancyRequestsForClient(session.clientId),
@@ -42,43 +37,43 @@ export default async function ClientRequestsPage({ searchParams }: { searchParam
   const scopeCategories = [...new Set(workExperienceQuestions.map((q) => q.category ?? q.text))]
 
   return (
-    <PortalShell variant="client" session={session} wide title="Vacatures" back="/client/dashboard">
+    <PortalShell variant="client" session={session} wide title={t.vacancies} back="/client/dashboard">
       <div className="grid gap-6 lg:grid-cols-2">
         <div>
           <details className="group rounded-2xl bg-black/5 open:bg-transparent" open={saved === '1' ? false : undefined}>
             <summary className="flex cursor-pointer list-none items-center justify-center gap-2 rounded-2xl bg-[var(--color-brand-yellow)] px-5 py-4 text-base font-bold text-[#0b100c] marker:content-none">
               <Plus className="size-5" />
-              Nieuwe aanvraag
+              {t.newRequest}
             </summary>
             <div className="mt-3 rounded-2xl bg-white p-4 text-[#10150f]">
-              <VacancyRequestForm jobCategories={jobCategories} scopeCategories={scopeCategories} saved={false} />
+              <VacancyRequestForm lang={lang} jobCategories={jobCategories} scopeCategories={scopeCategories} saved={false} />
             </div>
           </details>
           {saved === '1' && (
             <p className="mt-3 rounded-xl bg-[var(--color-brand-green)]/25 px-4 py-3 text-sm font-semibold text-[var(--color-brand-green)]">
-              Aanvraag verstuurd — Pansa HR neemt hem in behandeling.
+              {t.requestSent}
             </p>
           )}
         </div>
 
         <div>
-          <h2 className="mb-3 font-sans text-lg font-bold">Mijn aanvragen ({requests.length})</h2>
+          <h2 className="mb-3 font-sans text-lg font-bold">{t.myRequests(requests.length)}</h2>
           {requests.length === 0 ? (
-            <WhiteCard className="text-sm text-[#5b6558]">Nog geen aanvragen.</WhiteCard>
+            <WhiteCard className="text-sm text-[#5b6558]">{t.noRequests}</WhiteCard>
           ) : (
             <ul className="space-y-2.5">
               {requests.map((req) => (
                 <li key={req.id} className="flex items-center gap-3 rounded-2xl bg-white p-3 text-[#10150f] shadow-sm">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-bold">
-                      {req.jobCategory?.name ?? 'Onbekende functie'} × {req.quantity}
+                      {req.jobCategory?.name ?? t.unknownRole} × {req.quantity}
                     </span>
                     <span className="block text-xs text-[#5b6558]">
-                      {formatDate(req.createdAt)}
+                      {formatPortalDate(req.createdAt, lang)}
                       {req.referenceNumber ? ` · ${req.referenceNumber}` : ''}
                     </span>
                   </span>
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_CLASSES[req.status]}`}>{STATUS_LABELS[req.status]}</span>
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_CLASSES[req.status]}`}>{t.reqStatus[req.status]}</span>
                 </li>
               ))}
             </ul>

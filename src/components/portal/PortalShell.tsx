@@ -12,6 +12,9 @@ import { ChevronLeft, LogIn, LogOut } from 'lucide-react'
 import { Avatar } from '@/components/admin/Avatar'
 import { LogoMark } from '@/components/landing/LogoMark'
 import { logoSrc } from '@/components/landing/PublicShell'
+import { LanguageSwitch } from '@/components/portal/LanguageSwitch'
+import { getClientLang } from '@/lib/portal-lang'
+import { portalT } from '@/lib/portal-i18n'
 import { ChatWidget } from '@/components/candidate/ChatWidget'
 import { MobileBottomNav, type BottomNavItem } from '@/components/portal/MobileBottomNav'
 import { CANDIDATE_TABS, CLIENT_TABS } from '@/constants/nav'
@@ -23,7 +26,7 @@ export type PortalVariant = 'candidate' | 'client'
 
 const LOGIN_PATH: Record<PortalVariant, string> = { candidate: '/candidate', client: '/client' }
 
-export function PortalShell({
+export async function PortalShell({
   variant,
   session,
   title,
@@ -50,15 +53,18 @@ export function PortalShell({
   children: React.ReactNode
 }) {
   const logo = logoSrc()
+  // Klantzone: taal en toegestane talen van deze client (alleen voor ingelogde clients).
+  const langInfo = variant === 'client' && session?.clientId ? await getClientLang(session.clientId) : null
+  const t = langInfo ? portalT(langInfo.lang) : null
   const tabs = variant === 'candidate' ? CANDIDATE_TABS : CLIENT_TABS
   const loginPath = LOGIN_PATH[variant]
   const items: BottomNavItem[] = tabs.map((tab) => ({
-    label: tab.label,
+    label: t ? ({ '/client/dashboard': t.tabDashboard, '/client/requests': t.tabVacancies, '/client/candidates': t.tabCandidates, '/client/more': t.tabMore } as Record<string, string>)[tab.href] ?? tab.label : tab.label,
     icon: tab.icon,
     match: tab.href,
     href: tab.protected && !session ? loginPath : tab.href,
   }))
-  const roleLabel = variant === 'candidate' ? 'Kandidaat' : 'Klantportaal'
+  const roleLabel = variant === 'candidate' ? 'Kandidaat' : (t?.roleLabel ?? 'Klantportaal')
 
   return (
     <div
@@ -86,10 +92,11 @@ export function PortalShell({
           </nav>
           {session ? (
             <div className="flex items-center gap-3 text-sm">
+              {langInfo && <LanguageSwitch current={langInfo.lang} languages={langInfo.languages} />}
               <Avatar name={session.fullName} size="sm" />
               <span className="text-[#10150f]/80">{session.fullName}</span>
               <form action={logoutAction.bind(null, loginPath)}>
-                <button type="submit" className="flex size-9 items-center justify-center rounded-lg text-[#10150f]/70 hover:bg-black/5 hover:text-[#10150f]" aria-label="Uitloggen" title="Uitloggen">
+                <button type="submit" className="flex size-9 items-center justify-center rounded-lg text-[#10150f]/70 hover:bg-black/5 hover:text-[#10150f]" aria-label={t?.logout ?? 'Uitloggen'} title={t?.logout ?? 'Uitloggen'}>
                   <LogOut className="size-4" />
                 </button>
               </form>
@@ -97,13 +104,18 @@ export function PortalShell({
           ) : (
             <Link href={loginPath} className="flex items-center gap-2 rounded-lg border border-black/15 px-3 py-2 text-sm font-semibold hover:bg-black/5">
               <LogIn className="size-4" />
-              Inloggen
+              {t?.login ?? 'Inloggen'}
             </Link>
           )}
         </div>
       </header>
 
       {/* Mobiele kop */}
+      {langInfo && (
+        <div className="fixed top-2 right-2 z-40 md:hidden">
+          <LanguageSwitch current={langInfo.lang} languages={langInfo.languages} className="shadow-sm" />
+        </div>
+      )}
       <div className="md:hidden">
         {hero ?? (
           <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-black/10 bg-white/95 px-3 py-3 backdrop-blur">

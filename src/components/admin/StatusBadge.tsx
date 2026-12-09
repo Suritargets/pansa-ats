@@ -6,6 +6,7 @@
 
 import { cn } from '@/lib/utils'
 import { APPLICATION_STATUS_LABELS, type ApplicationStatus } from '@/types/database'
+import { portalT, type PortalLang } from '@/lib/portal-i18n'
 
 const STATUS_CLASSES: Record<ApplicationStatus, string> = {
   new: 'bg-[#1c9848]/12 text-[#146d34]',
@@ -19,10 +20,10 @@ const STATUS_CLASSES: Record<ApplicationStatus, string> = {
   withdrawn: 'bg-muted text-muted-foreground',
 }
 
-export function StatusBadge({ status, className }: { status: ApplicationStatus; className?: string }) {
+export function StatusBadge({ status, className, lang }: { status: ApplicationStatus; className?: string; lang?: PortalLang }) {
   return (
     <span className={cn('inline-flex h-6 items-center rounded-full px-2.5 text-xs font-semibold whitespace-nowrap', STATUS_CLASSES[status], className)}>
-      {APPLICATION_STATUS_LABELS[status]}
+      {lang ? portalT(lang).appStatus[status] : APPLICATION_STATUS_LABELS[status]}
     </span>
   )
 }

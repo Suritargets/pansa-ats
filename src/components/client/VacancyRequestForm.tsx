@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { createVacancyRequest } from '@/services/client-portal'
 import type { JobCategory, JobScopeEntry } from '@/types/database'
 import { cn } from '@/lib/utils'
+import { portalT, type PortalLang } from '@/lib/portal-i18n'
 
 const selectClasses =
   'h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
@@ -18,11 +19,14 @@ export function VacancyRequestForm({
   jobCategories,
   scopeCategories,
   saved,
+  lang = 'nl',
 }: {
   jobCategories: JobCategory[]
   scopeCategories: string[]
   saved?: boolean
+  lang?: PortalLang
 }) {
+  const t = portalT(lang)
   const [jobScope, setJobScope] = useState<JobScopeEntry[]>([])
 
   function addRow() {
@@ -41,13 +45,13 @@ export function VacancyRequestForm({
     <form action={createVacancyRequest} className="max-w-lg space-y-4">
       {saved && (
         <Alert>
-          <AlertDescription>Aanvraag verstuurd.</AlertDescription>
+          <AlertDescription>{t.formSent}</AlertDescription>
         </Alert>
       )}
       <div className="space-y-1.5">
-        <Label htmlFor="jobCategoryId">Functie</Label>
+        <Label htmlFor="jobCategoryId">{t.fFunction}</Label>
         <select id="jobCategoryId" name="jobCategoryId" className={cn(selectClasses)} defaultValue="">
-          <option value="">Kies een functie...</option>
+          <option value="">{t.fPickFunction}</option>
           {jobCategories.map((jc) => (
             <option key={jc.id} value={jc.id}>
               {jc.name}
@@ -56,29 +60,29 @@ export function VacancyRequestForm({
         </select>
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="referenceNumber">Req# / RFP-ID#</Label>
-        <Input id="referenceNumber" name="referenceNumber" placeholder="Referentienummer van jullie aanvraag (optioneel)" />
+        <Label htmlFor="referenceNumber">{t.fReference}</Label>
+        <Input id="referenceNumber" name="referenceNumber" placeholder={t.fReferencePh} />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="quantity">Aantal medewerkers</Label>
+        <Label htmlFor="quantity">{t.fQuantity}</Label>
         <Input id="quantity" name="quantity" type="number" min={1} defaultValue={1} required />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="notes">Toelichting</Label>
-        <Textarea id="notes" name="notes" placeholder="Projectlocatie, gewenste startdatum..." />
+        <Label htmlFor="notes">{t.fNotes}</Label>
+        <Textarea id="notes" name="notes" placeholder={t.fNotesPh} />
       </div>
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <Label>Functie-eisen per categorie</Label>
+          <Label>{t.fScope}</Label>
           <Button type="button" variant="outline" size="sm" onClick={addRow}>
             <Plus className="size-4" />
-            Eis toevoegen
+            {t.fAddReq}
           </Button>
         </div>
         {jobScope.length === 0 && (
           <p className="text-xs text-muted-foreground">
-            Geef per categorie aan wat de kandidaat moet beheersen (optioneel).
+            {t.fScopeHint}
           </p>
         )}
         {jobScope.map((row, i) => (
@@ -97,7 +101,7 @@ export function VacancyRequestForm({
             <Textarea
               value={row.requirement}
               onChange={(e) => updateRow(i, { requirement: e.target.value })}
-              placeholder="Vereiste kennis/vaardigheid..."
+              placeholder={t.fReqPh}
               className="min-h-8 flex-1"
             />
             <Button type="button" variant="ghost" size="icon" onClick={() => removeRow(i)}>
@@ -108,7 +112,7 @@ export function VacancyRequestForm({
         <input type="hidden" name="jobScope" value={JSON.stringify(jobScope)} readOnly />
       </div>
 
-      <Button type="submit">Aanvraag versturen</Button>
+      <Button type="submit">{t.fSubmit}</Button>
     </form>
   )
 }
