@@ -8,7 +8,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, CircleX } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CircleX, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
@@ -28,11 +28,14 @@ export function StatusActions({
   applicationId,
   currentStatus,
   nextStatus,
+  previousStatus = null,
   layout = 'stack',
 }: {
   applicationId: string
   currentStatus: ApplicationStatus
   nextStatus: ApplicationStatus | null
+  /** Eén stap terug (open sollicitatie) of de stap waarin hij werd gesloten (heropenen). */
+  previousStatus?: ApplicationStatus | null
   layout?: 'stack' | 'inline'
 }) {
   const router = useRouter()
@@ -41,6 +44,8 @@ export function StatusActions({
 
   const [rejectOpen, setRejectOpen] = useState(false)
   const [reason, setReason] = useState('')
+  const [backOpen, setBackOpen] = useState(false)
+  const [backReason, setBackReason] = useState('')
 
   function advance(target: ApplicationStatus, note?: string) {
     setError(null)
@@ -50,6 +55,8 @@ export function StatusActions({
       else {
         setRejectOpen(false)
         setReason('')
+        setBackOpen(false)
+        setBackReason('')
         router.refresh()
       }
     })
@@ -60,7 +67,13 @@ export function StatusActions({
 
   return (
     <div className={cn(inline ? 'flex flex-wrap items-center gap-2' : 'space-y-2')}>
-      {error && !rejectOpen && <p className="w-full text-sm text-destructive">{error}</p>}
+      {error && !rejectOpen && !backOpen && <p className="w-full text-sm text-destructive">{error}</p>}
+      {previousStatus && (
+        <Button variant="outline" className={cn(!inline && 'w-full')} disabled={isPending} onClick={() => setBackOpen(true)}>
+          {closed ? <RotateCcw className="size-4" /> : <ArrowLeft className="size-4" />}
+          {closed ? `Heropenen (${APPLICATION_STATUS_LABELS[previousStatus]})` : 'Vorige stap'}
+        </Button>
+      )}
       {nextStatus && (
         <Button className={cn(!inline && 'w-full')} disabled={isPending} onClick={() => advance(nextStatus)}>
           {inline ? 'Volgende stap' : `Verzet naar "${APPLICATION_STATUS_LABELS[nextStatus]}"`}
@@ -78,6 +91,40 @@ export function StatusActions({
           Volgende: {APPLICATION_STATUS_LABELS[nextStatus]}
         </span>
       )}
+      <AlertDialog open={backOpen} onOpenChange={setBackOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{closed ? 'Sollicitatie heropenen?' : 'Een stap terug?'}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {previousStatus && (
+                <>
+                  De sollicitatie gaat terug naar &ldquo;{APPLICATION_STATUS_LABELS[previousStatus]}&rdquo;. De reden wordt in de statusgeschiedenis bewaard.
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="space-y-1.5">
+            <Label htmlFor={`back-reason-${applicationId}`}>Reden</Label>
+            <Textarea
+              id={`back-reason-${applicationId}`}
+              value={backReason}
+              onChange={(event) => setBackReason(event.target.value)}
+              rows={3}
+              maxLength={500}
+              placeholder="bv. Aanbod ingetrokken door client, extra gesprek nodig, ..."
+            />
+            {error && backOpen && <p className="text-sm text-destructive">{error}</p>}
+          </div>
+          <AlertDialogFooter>
+            <Button variant="outline" disabled={isPending} onClick={() => setBackOpen(false)}>
+              Annuleren
+            </Button>
+            <Button disabled={isPending || backReason.trim().length === 0 || !previousStatus} onClick={() => previousStatus && advance(previousStatus, backReason)}>
+              {closed ? 'Heropenen' : 'Stap terug'}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog open={rejectOpen} onOpenChange={setRejectOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>

@@ -9,7 +9,7 @@
  */
 
 import { revalidatePath } from 'next/cache'
-import { and, eq, notInArray, sql } from 'drizzle-orm'
+import { and, desc, eq, notInArray, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { createUploadToken, verifyUploadToken } from '@/lib/auth'
 import { checkAccess, requireAccess } from '@/lib/access'
@@ -356,12 +356,28 @@ export async function updateApplicationStatus(
     const index = PIPELINE_FLOW.indexOf(current.status)
     const isNextStep = index >= 0 && PIPELINE_FLOW[index + 1] === toStatus
     const isRejection = toStatus === 'rejected' && !CLOSED_STATUSES.includes(current.status)
-    if (!isNextStep && !isRejection) {
+    // Een stap terug: alleen naar de direct voorgaande stap. Heropenen: een gesloten sollicitatie keert terug
+    // naar de stap waarin hij was toen hij werd afgewezen/ingetrokken.
+    const isPreviousStep = index > 0 && PIPELINE_FLOW[index - 1] === toStatus
+    let isReopen = false
+    if (CLOSED_STATUSES.includes(current.status) && PIPELINE_FLOW.includes(toStatus)) {
+      const [closing] = await db
+        .select({ fromStatus: applicationStatusHistory.fromStatus })
+        .from(applicationStatusHistory)
+        .where(and(eq(applicationStatusHistory.applicationId, applicationId), eq(applicationStatusHistory.toStatus, current.status)))
+        .orderBy(desc(applicationStatusHistory.createdAt))
+        .limit(1)
+      isReopen = closing?.fromStatus === toStatus
+    }
+    if (!isNextStep && !isRejection && !isPreviousStep && !isReopen) {
       return { success: false, error: 'Deze statuswijziging is niet toegestaan vanuit de huidige stap.' }
     }
     const reason = note?.trim().slice(0, 500) || null
     if (isRejection && !reason) {
       return { success: false, error: 'Geef een reden voor de afwijzing op.' }
+    }
+    if ((isPreviousStep || isReopen) && !reason) {
+      return { success: false, error: 'Geef een reden op voor het terugzetten van de sollicitatie.' }
     }
 
     await db.update(applications).set({ status: toStatus, updatedAt: new Date() }).where(eq(applications.id, applicationId))

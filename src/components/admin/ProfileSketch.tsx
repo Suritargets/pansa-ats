@@ -129,6 +129,13 @@ export function ProfileSketch({
     currentIndex >= 0 && currentIndex < STATUS_FLOW.length - 1 && application.status !== 'rejected'
       ? STATUS_FLOW[currentIndex + 1]
       : null
+  const closedNow = application.status === 'rejected' || application.status === 'withdrawn'
+  // Eén stap terug, of heropenen naar de stap waarin de sollicitatie werd gesloten.
+  const previousStatus = closedNow
+    ? ([...statusHistory].reverse().find((row) => row.toStatus === application.status)?.fromStatus ?? null)
+    : currentIndex > 0
+      ? STATUS_FLOW[currentIndex - 1]
+      : null
   const location = candidate.residence || candidate.district || null
   const scoredInterviews = interviews.filter((i) => i.averageScore !== null)
 
@@ -139,7 +146,7 @@ export function ProfileSketch({
           <h1 className="text-4xl font-semibold text-foreground">Sollicitatie details</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">Inzicht in sollicitatie en proces</p>
         </div>
-        <StatusActions applicationId={application.id} currentStatus={application.status} nextStatus={nextStatus} layout="inline" />
+        <StatusActions applicationId={application.id} currentStatus={application.status} nextStatus={nextStatus} previousStatus={previousStatus && STATUS_FLOW.includes(previousStatus) ? previousStatus : null} layout="inline" />
       </div>
 
       <Card className="rounded-2xl shadow-sm">
@@ -581,7 +588,7 @@ function ProcessSteps({ application, history }: { application: ApplicationWithCa
                 <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', failed ? 'bg-destructive/10 text-destructive' : 'bg-[#1c9848]/12 text-[#146d34]')}>
                   {failed ? APPLICATION_STATUS_LABELS[status] : 'Actief'}
                 </span>
-              ) : date ? (
+              ) : date && done ? (
                 <span className="text-xs text-muted-foreground">{formatDate(date)}</span>
               ) : null}
             </div>
