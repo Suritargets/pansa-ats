@@ -85,6 +85,21 @@ export async function UsageTab() {
             ? '✓ OpenRouter: OPENROUTER_API_KEY gevonden. Gebruik een model-ID met voorvoegsel openrouter/, bijvoorbeeld openrouter/anthropic/claude-sonnet-5.'
             : 'OpenRouter: niet ingesteld (zet OPENROUTER_API_KEY in de omgeving om modellen met voorvoegsel openrouter/ te gebruiken).'}
         </p>
+        {openRouterConfigured() && (
+          <div className="rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">
+            <p className="font-medium text-foreground">Aanbevolen via OpenRouter</p>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5">
+              <li><span className="font-medium text-foreground">Website-chat:</span> openrouter/anthropic/claude-haiku-5.5 (snel en goedkoop, goed in Nederlands)</li>
+              <li><span className="font-medium text-foreground">HR-assistent:</span> openrouter/anthropic/claude-sonnet-5.5 (zorgvuldiger antwoorden)</li>
+              <li><span className="font-medium text-foreground">OCR (formulieren scannen):</span> openrouter/google/gemini-3.1-flash-lite (leest beelden/PDF&apos;s, goedkoop)</li>
+            </ul>
+            <p className="mt-2">
+              Vermijd redeneermodellen (zoals deepseek-r1) voor de chat: ze zijn trager en kunnen hun &ldquo;denkwerk&rdquo; in het antwoord tonen.
+              Gratis modellen (:free) hebben lage limieten en kunnen prompts bewaren; gebruik ze niet voor OCR of de HR-assistent, want daar staan
+              persoonsgegevens in.
+            </p>
+          </div>
+        )}
         <AiConnectionTest />
       </section>
 

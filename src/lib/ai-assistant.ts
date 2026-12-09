@@ -65,23 +65,45 @@ export async function resolveModel(id: string): Promise<LanguageModel> {
   return provider(id.slice(OPENROUTER_PREFIX.length))
 }
 
+export interface ModelChoice {
+  id: string
+  label: string
+}
+
+interface OpenRouterModel {
+  id: string
+  name?: string
+  pricing?: { prompt?: string; completion?: string }
+  architecture?: { input_modalities?: string[] }
+}
+
+const perMillion = (v: string | undefined) => {
+  const n = Number(v) * 1_000_000
+  return Number.isFinite(n) ? `$${n < 1 ? n.toFixed(2) : n.toFixed(n < 10 ? 2 : 0)}` : '?'
+}
+
+/** Prijslabel voor de modelkeuze: GRATIS of $ per miljoen tokens (in / uit), plus "vision" bij beeldinvoer. */
+function openRouterLabel(m: OpenRouterModel): string {
+  const input = Number(m.pricing?.prompt)
+  const output = Number(m.pricing?.completion)
+  const free = input === 0 && output === 0
+  const price = free ? 'GRATIS' : `${perMillion(m.pricing?.prompt)} in / ${perMillion(m.pricing?.completion)} uit per 1M`
+  const vision = m.architecture?.input_modalities?.includes('image') ? ' · vision' : ''
+  return `OpenRouter · ${m.name ?? m.id} · ${price}${vision}`
+}
+
 async function listOpenRouterModels(): Promise<ModelChoice[]> {
   if (!openRouterConfigured()) return []
   try {
     const res = await fetch('https://openrouter.ai/api/v1/models', { signal: AbortSignal.timeout(4000), next: { revalidate: 3600 } })
-    const json = (await res.json()) as { data?: { id: string; name?: string }[] }
+    const json = (await res.json()) as { data?: OpenRouterModel[] }
     return (json.data ?? [])
-      .map((m) => ({ id: `${OPENROUTER_PREFIX}${m.id}`, label: `OpenRouter · ${m.name ?? m.id}` }))
+      .map((m) => ({ id: `${OPENROUTER_PREFIX}${m.id}`, label: openRouterLabel(m) }))
       .filter((m) => isAllowedModel(m.id))
       .sort((a, b) => a.id.localeCompare(b.id))
   } catch {
     return []
   }
-}
-
-export interface ModelChoice {
-  id: string
-  label: string
 }
 
 /**
