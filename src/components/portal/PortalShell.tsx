@@ -16,6 +16,7 @@ import { LanguageSwitch } from '@/components/portal/LanguageSwitch'
 import { getClientLang } from '@/lib/portal-lang'
 import { portalT } from '@/lib/portal-i18n'
 import { ChatWidget } from '@/components/candidate/ChatWidget'
+import { ProductTour } from '@/components/tour/ProductTour'
 import { MobileBottomNav, type BottomNavItem } from '@/components/portal/MobileBottomNav'
 import { CANDIDATE_TABS, CLIENT_TABS } from '@/constants/nav'
 import { logoutAction } from '@/services/auth-actions'
@@ -83,7 +84,7 @@ export async function PortalShell({
               </span>
             )}
           </Link>
-          <nav className="flex flex-1 gap-1 text-sm font-medium">
+          <nav data-tour="portal-nav" className="flex flex-1 gap-1 text-sm font-medium">
             {items.map((item) => (
               <Link key={item.match} href={item.href} className="rounded-lg px-3 py-2 text-[#10150f]/75 hover:bg-black/5 hover:text-[#10150f]">
                 {item.label}
@@ -91,7 +92,8 @@ export async function PortalShell({
             ))}
           </nav>
           {session ? (
-            <div className="flex items-center gap-3 text-sm">
+            <div data-tour="portal-account" className="flex items-center gap-3 text-sm">
+              {session && <ProductTour id={variant} lang={langInfo?.lang === 'en' ? 'en' : 'nl'} buttonClassName="size-9" />}
               {langInfo && <LanguageSwitch current={langInfo.lang} languages={langInfo.languages} />}
               <Avatar name={session.fullName} size="sm" />
               <span className="text-[#10150f]/80">{session.fullName}</span>
@@ -111,9 +113,10 @@ export async function PortalShell({
       </header>
 
       {/* Mobiele kop */}
-      {langInfo && (
-        <div className="fixed top-2 right-2 z-40 md:hidden">
-          <LanguageSwitch current={langInfo.lang} languages={langInfo.languages} className="shadow-sm" />
+      {session && (
+        <div data-tour="portal-account-mobile" className="fixed top-2 right-2 z-40 flex items-center gap-2 md:hidden">
+          <ProductTour id={variant} lang={langInfo?.lang === 'en' ? 'en' : 'nl'} buttonClassName="size-9 shadow-sm" />
+          {langInfo && <LanguageSwitch current={langInfo.lang} languages={langInfo.languages} className="shadow-sm" />}
         </div>
       )}
       <div className="md:hidden">
@@ -141,7 +144,7 @@ export async function PortalShell({
 
       {/* Chat-assistent voor ingelogde kandidaten en klanten (zelfde assistent als de embed, direct in de pagina). */}
       {session && (
-        <div className={cn('fixed right-4 z-50 md:bottom-5', bottomNav ? 'bottom-24' : 'bottom-5')}>
+        <div data-tour="portal-chat" className={cn('fixed right-4 z-50 md:bottom-5', bottomNav ? 'bottom-24' : 'bottom-5')}>
           <ChatWidget />
         </div>
       )}

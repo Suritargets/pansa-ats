@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { Sidebar } from '@/components/admin/Sidebar'
 import { MobileAdminNav } from '@/components/admin/MobileAdminNav'
 import { CommandPalette } from '@/components/admin/CommandPalette'
+import { ProductTour } from '@/components/tour/ProductTour'
 import { getSidebarAutoCollapse, getSidebarCollapsed, getSidebarOpenGroups } from '@/lib/sidebar'
 import { logoutAction } from '@/services/auth-actions'
 import type { SessionData } from '@/lib/auth'
@@ -41,12 +42,12 @@ export async function AdminShell({ session, children }: { session: SessionData; 
 
   return (
     <div className="flex min-h-screen bg-canvas">
-      <div className="sticky top-0 hidden h-screen self-start lg:flex">
+      <div data-tour="admin-sidebar" className="sticky top-0 hidden h-screen self-start lg:flex">
         <Sidebar role={session.role} initialCollapsed={collapsed} initialOpenGroups={openGroups} initialAutoCollapse={autoCollapse} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-2 border-b border-border bg-card px-3 py-3 sm:gap-4 sm:px-6">
-          <MobileAdminNav role={session.role} openGroups={openGroups} autoCollapse={autoCollapse} />
+          <span data-tour="admin-menu" className="contents"><MobileAdminNav role={session.role} openGroups={openGroups} autoCollapse={autoCollapse} /></span>
           <Link href="/admin/dashboard" className="hidden shrink-0 items-center gap-3 lg:flex">
             <LogoMark src={logo} size={44} />
             <span className="font-heading text-xl leading-none font-semibold tracking-wide text-foreground">
@@ -59,16 +60,19 @@ export async function AdminShell({ session, children }: { session: SessionData; 
               of the industries
             </span>
           </Link>
-          <div className="min-w-0 flex-1">
+          <div data-tour="admin-search" className="min-w-0 flex-1">
             <CommandPalette role={session.role} />
           </div>
           <div className="flex shrink-0 items-center gap-3">
-            <NotificationDrawer items={notifications} />
+            <ProductTour id="admin" />
+            <span data-tour="admin-notifications" className="contents">
+              <NotificationDrawer items={notifications} />
+            </span>
             <span className="hidden h-10 items-center gap-1.5 rounded-xl border border-border bg-background px-3 text-sm font-medium text-foreground md:flex">
               <Globe className="size-4 text-muted-foreground" />
               NL
             </span>
-            <Link href="/admin/settings/account" className="flex items-center gap-3 rounded-xl" title="Mijn account" aria-label="Mijn account">
+            <Link data-tour="admin-account" href="/admin/settings/account" className="flex items-center gap-3 rounded-xl" title="Mijn account" aria-label="Mijn account">
               <span
                 className="flex size-10 items-center justify-center rounded-full bg-[var(--color-brand-deep)] text-sm font-semibold text-white"
                 aria-hidden="true"
