@@ -49,7 +49,7 @@ export function PublicVacancyRequestForm({
   }
 
   return (
-    <form action={submitPublicVacancyRequest} className="max-w-lg space-y-4">
+    <form action={submitPublicVacancyRequest} className="w-full space-y-4">
       <input type="hidden" name="redirectTo" value={redirectTo} />
 
       {saved && (
