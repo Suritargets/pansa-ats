@@ -9,10 +9,10 @@
 
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Check, ChevronLeft, MapPin, Send, Tag, Clock } from 'lucide-react'
+import { Check, MapPin, Send, Tag, Clock, CalendarDays } from 'lucide-react'
 import { getSession } from '@/lib/auth'
 import { getPublicVacancy } from '@/services/public'
-import { PortalShell } from '@/components/portal/PortalShell'
+import { RegistrationShell } from '@/components/landing/RegistrationShell'
 import { daysAgoLabel } from '@/components/portal/VacancyCard'
 import { branchePhoto } from '@/constants/photos'
 import { formatDate } from '@/lib/utils'
@@ -50,7 +50,7 @@ export default async function VacancyDetailPage({ params }: { params: Promise<{ 
   const { id } = await params
   const [session, vacancy] = await Promise.all([getSession(), getPublicVacancy(id)])
   if (!vacancy) notFound()
-  const candidateSession = session?.role === 'candidate' ? session : null
+  const isCandidate = session?.role === 'candidate'
   const jsonLd = jobPostingJsonLd({
     id: vacancy.id,
     slug: vacancy.slug,
@@ -67,73 +67,65 @@ export default async function VacancyDetailPage({ params }: { params: Promise<{ 
     keywords: vacancy.keywords,
   })
 
-  return (
-    <PortalShell
-      variant="candidate"
-      session={candidateSession}
-      bottomNav={false}
-      title={vacancy.title}
-      hero={
-        <div
-          className="relative h-56 bg-cover bg-center"
-          style={{ backgroundImage: `linear-gradient(180deg,rgba(11,16,12,.15) 0%,rgba(11,16,12,0) 45%,#0b100c 100%), url(${vacancy.imageUrl ?? branchePhoto(vacancy.brancheKey)}), linear-gradient(160deg,#2a3324,#0f1510)` }}
+  const aside = (
+    <>
+      <div className="clip-tech bg-[#121812] p-5 ring-1 ring-white/10">
+        <h2 className="font-heading text-2xl leading-none font-semibold tracking-wide text-[var(--mode)] uppercase">Interesse?</h2>
+        <p className="mt-3 text-sm text-white/85">Solliciteer in enkele minuten online. Pansa HR neemt daarna contact met je op.</p>
+        <Link
+          href="/apply"
+          className="clip-tab mt-4 flex items-center justify-center gap-2 bg-[var(--mode)] px-6 py-3.5 text-base font-bold text-[#0b100c] uppercase hover:opacity-90"
         >
-          <Link href="/vacatures" aria-label="Terug naar vacatures" className="absolute top-3 left-3 flex size-10 items-center justify-center rounded-full bg-black/40 backdrop-blur">
-            <ChevronLeft className="size-6" />
-          </Link>
-        </div>
-      }
+          <Send className="size-5" />
+          Solliciteer nu
+        </Link>
+      </div>
+      <div className="clip-tech bg-[#121812] p-5 ring-1 ring-white/10">
+        <h2 className="font-heading text-2xl leading-none font-semibold tracking-wide text-white uppercase">Kerngegevens</h2>
+        <ul className="mt-4 space-y-3 text-sm text-white/85">
+          <li className="flex items-center gap-2.5"><MapPin className="size-4 shrink-0 text-[var(--mode)]" />{vacancy.place}, Suriname</li>
+          <li className="flex items-center gap-2.5"><Tag className="size-4 shrink-0 text-[var(--mode)]" />{vacancy.branche}</li>
+          <li className="flex items-center gap-2.5"><Clock className="size-4 shrink-0 text-[var(--mode)]" />Geplaatst {daysAgoLabel(vacancy.createdAt)}</li>
+          {vacancy.quantity > 1 && <li className="flex items-center gap-2.5"><Check className="size-4 shrink-0 text-[var(--mode)]" />{vacancy.quantity} plekken</li>}
+          {vacancy.closingDate && (
+            <li className="flex items-center gap-2.5"><CalendarDays className="size-4 shrink-0 text-[var(--mode)]" />Reageren t/m {formatDate(new Date(vacancy.closingDate))}</li>
+          )}
+        </ul>
+      </div>
+    </>
+  )
+
+  return (
+    <RegistrationShell
+      mode="werkzoeken"
+      eyebrow={`${vacancy.branche} · ${vacancy.place}`}
+      title={vacancy.title}
+      aside={aside}
+      imageUrl={vacancy.imageUrl ?? branchePhoto(vacancy.brancheKey)}
+      backHref="/vacatures"
+      backLabel="Terug naar vacatures"
+      loginHref={isCandidate ? '/candidate/home' : undefined}
+      loginLabel={isCandidate ? 'Mijn portaal' : 'Inloggen'}
     >
       {!vacancy.noindex && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       )}
-      <div className="flex items-start justify-between gap-3">
-        <h1 className="font-sans text-3xl leading-tight font-black">{vacancy.title}</h1>
-        {vacancy.isNew && (
-          <span className="mt-1 shrink-0 rounded-md bg-[var(--color-brand-lime)] px-2.5 py-1 text-xs font-bold text-[#0b100c]">Nieuw</span>
-        )}
-      </div>
-      <p className="mt-1 text-lg font-semibold text-[var(--color-brand-green)]">{vacancy.place}</p>
-      <p className="mt-0.5 flex items-center gap-1 text-sm text-[#10150f]/75">
-        <MapPin className="size-3.5" />
-        Suriname
-      </p>
-
-      <div className="mt-4 flex flex-wrap gap-2 text-xs">
-        <span className="flex items-center gap-1.5 rounded-lg bg-black/5 px-3 py-1.5">
-          <Tag className="size-3.5" />
-          {vacancy.branche}
-        </span>
-        <span className="flex items-center gap-1.5 rounded-lg bg-black/5 px-3 py-1.5">
-          <Clock className="size-3.5" />
-          {daysAgoLabel(vacancy.createdAt)}
-        </span>
-        {vacancy.quantity > 1 && <span className="rounded-lg bg-black/5 px-3 py-1.5">{vacancy.quantity} plekken</span>}
-      </div>
-
-      <h2 className="mt-7 font-sans text-xl font-bold">Functieomschrijving</h2>
+      <h2 className="font-heading text-3xl leading-none font-semibold tracking-wide uppercase">Functieomschrijving</h2>
       {vacancy.description ? (
-        <p className="mt-2 leading-relaxed whitespace-pre-line text-[#10150f]/85">{vacancy.description}</p>
+        <p className="mt-3 leading-relaxed whitespace-pre-line text-[#10150f]/85">{vacancy.description}</p>
       ) : (
-        <p className="mt-2 leading-relaxed text-[#10150f]/85">
-          Als {vacancy.title.toLowerCase()} werk je in de sector {vacancy.branche.toLowerCase()} bij een van de clients van CCC H. Pansa &amp; Sons N.V.
-          Pansa begeleidt je van registratie tot inductie en de eerste werkdagen on site. De exacte taken en het rooster bespreken we tijdens je
-          sollicitatiegesprek.
-        </p>
-      )}
-      {vacancy.closingDate && (
-        <p className="mt-3 text-sm font-medium text-[#10150f]/70">Reageren kan t/m {formatDate(new Date(vacancy.closingDate))}.</p>
+        <p className="mt-3 leading-relaxed text-[#10150f]/85">{plainDescription(vacancy)} De exacte taken en het rooster bespreken we tijdens je sollicitatiegesprek.</p>
       )}
 
-      <h2 className="mt-7 font-sans text-xl font-bold">Vereisten</h2>
-      {vacancy.requirementsText && <p className="mt-2 leading-relaxed whitespace-pre-line text-[#10150f]/85">{vacancy.requirementsText}</p>}
+      <h2 className="mt-8 font-heading text-3xl leading-none font-semibold tracking-wide uppercase">Vereisten</h2>
+      {vacancy.requirementsText && <p className="mt-3 leading-relaxed whitespace-pre-line text-[#10150f]/85">{vacancy.requirementsText}</p>}
       {vacancy.requirements.length === 0 && !vacancy.requirementsText ? (
-        <p className="mt-2 text-[#10150f]/75">De client heeft nog geen specifieke eisen opgegeven. Geldig bewijs van goed gedrag en ID zijn altijd vereist.</p>
+        <p className="mt-3 text-[#10150f]/75">De client heeft nog geen specifieke eisen opgegeven. Geldig bewijs van goed gedrag en ID zijn altijd vereist.</p>
       ) : (
         <ul className="mt-3 space-y-2.5">
           {vacancy.requirements.map((requirement, i) => (
             <li key={i} className="flex items-start gap-3">
-              <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--color-brand-lime)] text-[#0b100c]">
+              <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center bg-[var(--color-brand-lime)] text-[#0b100c]">
                 <Check className="size-3.5" strokeWidth={3} />
               </span>
               <span>
@@ -147,20 +139,18 @@ export default async function VacancyDetailPage({ params }: { params: Promise<{ 
 
       {vacancy.offer && (
         <>
-          <h2 className="mt-7 font-sans text-xl font-bold">Wat wij bieden</h2>
-          <p className="mt-2 leading-relaxed whitespace-pre-line text-[#10150f]/85">{vacancy.offer}</p>
+          <h2 className="mt-8 font-heading text-3xl leading-none font-semibold tracking-wide uppercase">Wat wij bieden</h2>
+          <p className="mt-3 leading-relaxed whitespace-pre-line text-[#10150f]/85">{vacancy.offer}</p>
         </>
       )}
 
-      <div className="fixed inset-x-0 bottom-0 z-40 bg-gradient-to-t from-[#0b100c] via-[#0b100c]/95 to-transparent px-4 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] md:static md:mt-8 md:bg-none md:p-0">
-        <Link
-          href="/apply"
-          className="mx-auto flex max-w-3xl items-center justify-center gap-2 rounded-2xl bg-[var(--color-brand-lime)] px-6 py-4 text-lg font-bold text-[#0b100c] focus-visible:ring-4 focus-visible:ring-black/20 focus-visible:outline-none"
-        >
-          <Send className="size-5" />
-          Solliciteer nu
-        </Link>
-      </div>
-    </PortalShell>
+      <Link
+        href="/apply"
+        className="clip-tab mt-8 inline-flex items-center gap-2 bg-[var(--color-brand-lime)] px-6 py-3.5 text-base font-bold text-[#0b100c] uppercase lg:hidden"
+      >
+        <Send className="size-5" />
+        Solliciteer nu
+      </Link>
+    </RegistrationShell>
   )
 }

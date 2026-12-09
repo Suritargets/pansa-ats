@@ -5,7 +5,7 @@
  */
 
 import Link from 'next/link'
-import { MapPin } from 'lucide-react'
+import { ChevronRight, MapPin } from 'lucide-react'
 import { branchePhoto } from '@/constants/photos'
 import type { PublicVacancy } from '@/services/public'
 import { cn } from '@/lib/utils'
@@ -26,6 +26,38 @@ export function VacancyThumb({ vacancy, className }: { vacancy: Pick<PublicVacan
       className={cn('block shrink-0 bg-cover bg-center', className)}
       style={{ backgroundImage: `url(${vacancy.imageUrl ?? branchePhoto(vacancy.brancheKey)}), linear-gradient(160deg,#2a3324,#0f1510)` }}
     />
+  )
+}
+
+/** Donkere, afgeschuinde kaart in de stijl van de voorpagina (publieke vacaturelijst). */
+export function VacancyTechCard({ vacancy }: { vacancy: PublicVacancy }) {
+  return (
+    <Link
+      href={`/vacatures/${vacancy.slug ?? vacancy.id}`}
+      className="group clip-tech flex items-stretch gap-4 bg-[#121812] p-3 text-white ring-1 ring-white/10 transition-colors hover:bg-[#182018] hover:ring-[var(--color-brand-lime)]/60 focus-visible:ring-2 focus-visible:ring-[var(--color-brand-lime)] focus-visible:outline-none"
+    >
+      <VacancyThumb vacancy={vacancy} className="clip-tech-sm w-28 self-stretch sm:w-40" />
+      <span className="flex min-w-0 flex-1 flex-col py-1 pr-2">
+        <span className="flex items-start justify-between gap-2">
+          <span className="font-heading text-2xl leading-tight font-semibold tracking-wide uppercase sm:text-3xl">{vacancy.title}</span>
+          {vacancy.isNew && (
+            <span className="shrink-0 bg-[var(--color-brand-lime)] px-2 py-0.5 text-[11px] font-bold tracking-wide text-[#0b100c] uppercase">Nieuw</span>
+          )}
+        </span>
+        <span className="mt-1 flex items-center gap-1.5 text-sm text-white/75">
+          <MapPin className="size-3.5 text-[var(--color-brand-lime)]" />
+          {vacancy.place}, Suriname
+        </span>
+        <span className="mt-auto flex flex-wrap items-center gap-2 pt-3 text-xs text-white/70">
+          <span className="bg-white/10 px-2 py-1 font-semibold">{vacancy.branche}</span>
+          {vacancy.quantity > 1 && <span className="bg-white/10 px-2 py-1 font-semibold">{vacancy.quantity} plekken</span>}
+          <span className="ml-auto flex items-center gap-1 font-semibold text-[var(--color-brand-lime)] group-hover:gap-2">
+            {daysAgoLabel(vacancy.createdAt)}
+            <ChevronRight className="size-4" />
+          </span>
+        </span>
+      </span>
+    </Link>
   )
 }
 

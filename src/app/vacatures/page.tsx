@@ -1,9 +1,8 @@
 /**
  * vacatures/page.tsx
- * WAT:    Vacaturelijst (mobiel ontwerp 03): zoekbalk, filterchips per branche, aantal gevonden, sorteren,
- *         vacaturekaarten met foto. Voor iedereen zichtbaar; de onderbalk verwijst anonieme bezoekers
- *         voor Home/Sollicitaties/Profiel naar de login.
- * WAAROM: Bron zijn de open personeelsaanvragen van clients, zonder klantnaam en zonder persoonsgegevens.
+ * WAT:    Publieke vacaturelijst in het ontwerp van de voorpagina: foto-kop, zoekbalk, branchefilters,
+ *         sorteren en donkere vacaturekaarten. Voor iedereen zichtbaar.
+ * WAAROM: Bron zijn de gepubliceerde vacatures, zonder klantnaam en zonder persoonsgegevens.
  */
 
 import type { Metadata } from 'next'
@@ -11,8 +10,9 @@ import Link from 'next/link'
 import { ArrowDownUp, ChevronRight, Search } from 'lucide-react'
 import { getSession } from '@/lib/auth'
 import { listPublicVacancies } from '@/services/public'
-import { PortalShell, ChipBar } from '@/components/portal/PortalShell'
-import { VacancyCard } from '@/components/portal/VacancyCard'
+import { RegistrationShell } from '@/components/landing/RegistrationShell'
+import { VacancyTechCard } from '@/components/portal/VacancyCard'
+import { cn } from '@/lib/utils'
 
 export const metadata: Metadata = {
   title: 'Vacatures in Suriname | Pansa Group',
@@ -43,48 +43,59 @@ export default async function VacaturesPage({
     return `/vacatures${qs ? `?${qs}` : ''}`
   }
 
-  const candidateSession = session?.role === 'candidate' ? session : null
+  const isCandidate = session?.role === 'candidate'
+  const chips = [
+    { label: 'Alle', href: href({ branche: undefined }), active: !branche },
+    ...brancheNames.map((name) => ({ label: name, href: href({ branche: name }), active: branche === name })),
+  ]
 
   return (
-    <PortalShell
-      variant="candidate"
-      session={candidateSession}
+    <RegistrationShell
+      mode="werkzoeken"
+      eyebrow="Werken bij Pansa"
       title="Vacatures"
-      back={candidateSession ? '/candidate/home' : '/'}
-      action={
-        <Link href="#zoek" aria-label="Zoeken" className="flex size-10 items-center justify-center rounded-full hover:bg-black/5">
-          <Search className="size-5" />
-        </Link>
-      }
+      intro="Vind je volgende uitdaging in mijnbouw, industrie en techniek. Kies een vacature en solliciteer direct online."
+      aside={false}
+      card={false}
+      loginHref={isCandidate ? '/candidate/home' : undefined}
+      loginLabel={isCandidate ? 'Mijn portaal' : 'Inloggen'}
     >
-      <form id="zoek" action="/vacatures" className="mb-4 flex items-center gap-2 rounded-xl bg-white px-3 py-2.5 text-[#10150f]">
-        <Search className="size-4 shrink-0 text-[#5b6558]" />
+      <form action="/vacatures" className="clip-tech-sm mb-4 flex items-center gap-3 bg-[#121812] px-4 py-3 ring-1 ring-white/10">
+        <Search className="size-5 shrink-0 text-[var(--color-brand-lime)]" />
         <input
           name="q"
           defaultValue={q ?? ''}
-          placeholder="Zoek vacatures…"
-          className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-[#8a9486]"
+          placeholder="Zoek op functie, branche of plaats…"
+          className="min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-white/45"
         />
         {branche && <input type="hidden" name="branche" value={branche} />}
-        <button type="submit" className="text-sm font-semibold text-[#1c9848]">
+        <button type="submit" className="bg-[var(--color-brand-lime)] px-4 py-1.5 text-sm font-bold text-[#0b100c] uppercase hover:opacity-90">
           Zoek
         </button>
       </form>
 
-      <ChipBar
-        chips={[
-          { label: 'Alle', href: href({ branche: undefined }), active: !branche },
-          ...brancheNames.map((name) => ({ label: name, href: href({ branche: name }), active: branche === name })),
-        ]}
-      />
+      <div className="flex flex-wrap gap-2">
+        {chips.map((chip) => (
+          <Link
+            key={chip.label}
+            href={chip.href}
+            className={cn(
+              'px-4 py-1.5 text-sm font-semibold transition-colors',
+              chip.active ? 'bg-[var(--color-brand-lime)] text-[#0b100c]' : 'bg-white/10 text-white/85 hover:bg-white/20',
+            )}
+          >
+            {chip.label}
+          </Link>
+        ))}
+      </div>
 
-      <div className="mt-4 mb-3 flex items-center justify-between">
-        <p className="text-sm text-[#10150f]/75">
+      <div className="mt-6 mb-4 flex items-center justify-between">
+        <p className="text-sm text-white/75">
           {vacancies.length} {vacancies.length === 1 ? 'vacature' : 'vacatures'} gevonden
         </p>
         <Link
           href={href({ sort: sort === 'az' ? undefined : 'az' })}
-          className="flex items-center gap-1.5 rounded-lg bg-black/5 px-3 py-1.5 text-sm font-medium hover:bg-black/10"
+          className="flex items-center gap-1.5 bg-white/10 px-3 py-1.5 text-sm font-medium text-white/85 hover:bg-white/20"
         >
           <ArrowDownUp className="size-3.5" />
           {sort === 'az' ? 'Nieuwste eerst' : 'A–Z'}
@@ -92,26 +103,26 @@ export default async function VacaturesPage({
       </div>
 
       {vacancies.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-black/15 p-6 text-center">
-          <p className="text-[#10150f]/85">Geen vacatures gevonden{branche || query ? ' met deze filters' : ''}.</p>
-          <p className="mt-1 text-sm text-[#10150f]/60">Solliciteer open — we nemen contact op zodra er een passende plek is.</p>
+        <div className="clip-tech bg-[#121812] p-8 text-center ring-1 ring-white/10">
+          <p className="text-lg text-white/90">Geen vacatures gevonden{branche || query ? ' met deze filters' : ''}.</p>
+          <p className="mt-1 text-sm text-white/60">Solliciteer open — we nemen contact op zodra er een passende plek is.</p>
           <Link
             href="/apply"
-            className="mt-4 inline-flex items-center gap-1 rounded-xl bg-[var(--color-brand-lime)] px-4 py-2.5 text-sm font-bold text-[#0b100c]"
+            className="clip-tab mt-5 inline-flex items-center gap-1 bg-[var(--color-brand-lime)] px-6 py-3 text-sm font-bold text-[#0b100c] uppercase"
           >
             Open solliciteren
             <ChevronRight className="size-4" />
           </Link>
         </div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-4">
           {vacancies.map((vacancy) => (
             <li key={vacancy.id}>
-              <VacancyCard vacancy={vacancy} />
+              <VacancyTechCard vacancy={vacancy} />
             </li>
           ))}
         </ul>
       )}
-    </PortalShell>
+    </RegistrationShell>
   )
 }
