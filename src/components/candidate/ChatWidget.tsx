@@ -91,7 +91,7 @@ export function ChatWidget() {
   }
 
   return (
-    <div className="flex h-[540px] w-[360px] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xl">
+    <div className="flex h-[540px] max-h-[calc(100dvh-8rem)] w-[360px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xl">
       <div className="flex items-center justify-between bg-primary px-4 py-3 text-primary-foreground">
         <span className="font-heading text-lg font-semibold">Pansa — chat</span>
         <button type="button" onClick={() => setOpen(false)} aria-label="Chat sluiten">

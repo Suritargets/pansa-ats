@@ -12,6 +12,7 @@ import { ChevronLeft, LogIn, LogOut } from 'lucide-react'
 import { Avatar } from '@/components/admin/Avatar'
 import { LogoMark } from '@/components/landing/LogoMark'
 import { logoSrc } from '@/components/landing/PublicShell'
+import { ChatWidget } from '@/components/candidate/ChatWidget'
 import { MobileBottomNav, type BottomNavItem } from '@/components/portal/MobileBottomNav'
 import { CANDIDATE_TABS, CLIENT_TABS } from '@/constants/nav'
 import { logoutAction } from '@/services/auth-actions'
@@ -125,6 +126,13 @@ export function PortalShell({
       </main>
 
       {bottomNav && <MobileBottomNav items={items} />}
+
+      {/* Chat-assistent voor ingelogde kandidaten en klanten (zelfde assistent als de embed, direct in de pagina). */}
+      {session && (
+        <div className={cn('fixed right-4 z-50 md:bottom-5', bottomNav ? 'bottom-24' : 'bottom-5')}>
+          <ChatWidget />
+        </div>
+      )}
     </div>
   )
 }
