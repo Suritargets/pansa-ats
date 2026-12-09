@@ -11,6 +11,7 @@ import 'server-only'
  *         oude kennisbank-query en standaardinstellingen).
  */
 
+import type { LanguageModel } from 'ai'
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { aiAssistantSettings, aiExamples, aiGlobalSettings, aiUsage, chatKbEntries } from '../../drizzle/schema'
@@ -36,7 +37,46 @@ export function isAssistant(value: unknown): value is Assistant {
 
 /** Elk model-ID van het AI Gateway is toegestaan (vorm leverancier/modelnaam), niet alleen de voorgestelde. */
 export function isAllowedModel(value: string): boolean {
-  return value.length <= 100 && /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._:-]*$/i.test(value)
+  return value.length <= 120 && /^(openrouter\/)?[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._:-]*$/i.test(value)
+}
+
+export const OPENROUTER_PREFIX = 'openrouter/'
+
+export function openRouterConfigured(): boolean {
+  return !!process.env.OPENROUTER_API_KEY
+}
+
+/**
+ * Model-ID → model voor de AI SDK. `openrouter/<leverancier>/<model>` loopt via OpenRouter
+ * (OPENROUTER_API_KEY); al het andere gaat als tekst-ID naar het Vercel AI Gateway.
+ */
+export async function resolveModel(id: string): Promise<LanguageModel> {
+  if (!id.startsWith(OPENROUTER_PREFIX)) return id
+  const apiKey = process.env.OPENROUTER_API_KEY
+  if (!apiKey) throw new Error('OPENROUTER_API_KEY ontbreekt in de omgeving.')
+  const { createOpenAICompatible } = await import('@ai-sdk/openai-compatible')
+  const provider = createOpenAICompatible({
+    name: 'openrouter',
+    baseURL: 'https://openrouter.ai/api/v1',
+    apiKey,
+    headers: { 'X-Title': 'Pansa ATS' },
+    includeUsage: true,
+  })
+  return provider(id.slice(OPENROUTER_PREFIX.length))
+}
+
+async function listOpenRouterModels(): Promise<ModelChoice[]> {
+  if (!openRouterConfigured()) return []
+  try {
+    const res = await fetch('https://openrouter.ai/api/v1/models', { signal: AbortSignal.timeout(4000), next: { revalidate: 3600 } })
+    const json = (await res.json()) as { data?: { id: string; name?: string }[] }
+    return (json.data ?? [])
+      .map((m) => ({ id: `${OPENROUTER_PREFIX}${m.id}`, label: `OpenRouter · ${m.name ?? m.id}` }))
+      .filter((m) => isAllowedModel(m.id))
+      .sort((a, b) => a.id.localeCompare(b.id))
+  } catch {
+    return []
+  }
 }
 
 export interface ModelChoice {
@@ -49,6 +89,7 @@ export interface ModelChoice {
  * voorstellen als terugval als het Gateway niet bereikbaar is.
  */
 export async function listModelChoices(): Promise<{ models: ModelChoice[]; live: boolean }> {
+  const openRouter = await listOpenRouterModels()
   try {
     const { gateway } = await import('ai')
     const metadata = await Promise.race([
@@ -59,11 +100,11 @@ export async function listModelChoices(): Promise<{ models: ModelChoice[]; live:
       .filter((m) => !m.modelType || m.modelType === 'language')
       .map((m) => ({ id: m.id, label: m.name ? `${m.name} (${m.id})` : m.id }))
       .sort((a, b) => a.id.localeCompare(b.id))
-    if (models.length > 0) return { models, live: true }
+    if (models.length > 0) return { models: [...models, ...openRouter], live: true }
   } catch {
     // terugvallen op de vaste lijst
   }
-  return { models: MODEL_OPTIONS, live: false }
+  return { models: [...MODEL_OPTIONS, ...openRouter], live: false }
 }
 
 const LANGUAGE_RULE = `Herken automatisch de taal waarin de gebruiker schrijft — Nederlands, Engels, Sranantongo, Spaans,

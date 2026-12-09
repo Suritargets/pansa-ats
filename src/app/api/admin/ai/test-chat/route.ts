@@ -10,7 +10,7 @@ import { streamText } from 'ai'
 import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { getSession } from '@/lib/auth'
-import { isAssistant, isBudgetExhausted, loadAssistantConfig, recordAiUsage } from '@/lib/ai-assistant'
+import { isAssistant, isBudgetExhausted, loadAssistantConfig, recordAiUsage, resolveModel } from '@/lib/ai-assistant'
 import { aiChatLog } from '../../../../../../drizzle/schema'
 
 const MAX_MESSAGES = 20
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     .catch(() => [undefined])
 
   const result = streamText({
-    model: config.model,
+    model: await resolveModel(config.model),
     system: config.system,
     temperature: config.temperature,
     messages,

@@ -13,7 +13,7 @@ import { db } from '@/lib/db'
 import { requireSession } from '@/lib/auth'
 import { logAuditEvent } from '@/lib/audit'
 import { SUPER_ADMIN_ROLES } from '@/lib/roles'
-import { getGlobalAiSettings, isAllowedModel, isAssistant, loadAssistantConfig, recordAiUsage } from '@/lib/ai-assistant'
+import { getGlobalAiSettings, isAllowedModel, isAssistant, loadAssistantConfig, recordAiUsage, resolveModel } from '@/lib/ai-assistant'
 import { aiAssistantSettings, aiChatLog, aiExamples, aiGlobalSettings } from '../../drizzle/schema'
 
 const PATH = '/admin/settings/chat-kb'
@@ -95,7 +95,7 @@ export async function testAiConnection(): Promise<ConnectionTestResult> {
       [...targets.entries()].map(async ([model, labels]): Promise<ModelTestResult> => {
         const started = Date.now()
         try {
-          const result = await generateText({ model, prompt: 'Antwoord met één woord: ok', maxOutputTokens: 16 })
+          const result = await generateText({ model: await resolveModel(model), prompt: 'Antwoord met één woord: ok', maxOutputTokens: 16 })
           await recordAiUsage('test', model, result.usage, result.providerMetadata)
           return { model, used: labels.join(', '), ok: true, ms: Date.now() - started }
         } catch (e) {

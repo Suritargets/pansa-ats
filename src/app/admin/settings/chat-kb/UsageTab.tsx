@@ -7,7 +7,7 @@
 import { count, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { saveAiLimits } from '@/services/ai-training'
-import { DEFAULT_MODEL, getGlobalAiSettings, listModelChoices, monthSpendUsd, type Assistant } from '@/lib/ai-assistant'
+import { DEFAULT_MODEL, getGlobalAiSettings, listModelChoices, openRouterConfigured, monthSpendUsd, type Assistant } from '@/lib/ai-assistant'
 import { aiAssistantSettings, aiUsage, type AiAssistantSetting } from '../../../../../drizzle/schema'
 import { AiConnectionTest } from '@/components/admin/AiConnectionTest'
 import { Button } from '@/components/ui/button'
@@ -80,6 +80,11 @@ export async function UsageTab() {
           productie); op Vercel gaat het automatisch via OIDC. De sleutel wordt nooit in de database opgeslagen of naar de browser
           gestuurd.
         </p>
+        <p className={openRouterConfigured() ? 'text-sm text-emerald-700 dark:text-emerald-400' : 'text-sm text-muted-foreground'}>
+          {openRouterConfigured()
+            ? '✓ OpenRouter: OPENROUTER_API_KEY gevonden. Gebruik een model-ID met voorvoegsel openrouter/, bijvoorbeeld openrouter/anthropic/claude-sonnet-5.'
+            : 'OpenRouter: niet ingesteld (zet OPENROUTER_API_KEY in de omgeving om modellen met voorvoegsel openrouter/ te gebruiken).'}
+        </p>
         <AiConnectionTest />
       </section>
 
@@ -88,7 +93,7 @@ export async function UsageTab() {
           <h2 className="text-sm font-semibold text-foreground">Modellen en limieten</h2>
           <p className="text-sm text-muted-foreground">
             Kies een model uit de lijst (begin te typen om te zoeken) of typ zelf een model-ID in de vorm leverancier/modelnaam. Alle
-            taalmodellen van het AI Gateway zijn toegestaan{choices.live ? ` (${choices.models.length} beschikbaar)` : '; de actuele lijst kon nu niet worden opgehaald, dit zijn de vaste voorstellen'}.
+            taalmodellen van het AI Gateway zijn toegestaan, en met OpenRouter ingesteld ook modellen als openrouter/leverancier/model{choices.live ? ` (${choices.models.length} beschikbaar)` : '; de actuele lijst kon nu niet worden opgehaald, dit zijn de vaste voorstellen'}.
             Controleer een nieuw model met &ldquo;Verbinding testen&rdquo;.
           </p>
           <datalist id="ai-model-choices">
@@ -170,7 +175,7 @@ export async function UsageTab() {
           {global.monthlyBudgetUsd === undefined ? 'Geen budget ingesteld.' : `Budget: $${global.monthlyBudgetUsd.toFixed(2)}.`}
         </p>
         <p className="text-xs text-muted-foreground">
-          Kosten komen van het AI Gateway; geeft een aanroep geen kosten terug, dan telt die niet mee voor het budget.
+          Kosten komen van het AI Gateway (OpenRouter-aanroepen geven geen kosten terug en tellen dus niet mee voor het budget); geeft een aanroep geen kosten terug, dan telt die niet mee voor het budget.
         </p>
       </section>
     </div>

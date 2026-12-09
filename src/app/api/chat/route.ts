@@ -8,7 +8,7 @@
  */
 
 import { streamText } from 'ai'
-import { isBudgetExhausted, loadAssistantConfig, recordAiUsage } from '@/lib/ai-assistant'
+import { isBudgetExhausted, loadAssistantConfig, recordAiUsage, resolveModel } from '@/lib/ai-assistant'
 
 const MAX_MESSAGES = 20
 
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   const config = await loadAssistantConfig('public')
 
   const result = streamText({
-    model: config.model,
+    model: await resolveModel(config.model),
     system: config.system,
     temperature: config.temperature,
     messages,

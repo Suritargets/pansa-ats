@@ -12,7 +12,7 @@
  */
 
 import { generateObject } from 'ai'
-import { getGlobalAiSettings, isBudgetExhausted, recordAiUsage } from '@/lib/ai-assistant'
+import { getGlobalAiSettings, isBudgetExhausted, recordAiUsage, resolveModel } from '@/lib/ai-assistant'
 import { z } from 'zod'
 import { requireSession } from '@/lib/auth'
 import { STAFF_ROLES } from '@/lib/roles'
@@ -112,7 +112,7 @@ async function extractFromBytes(bytes: Uint8Array, mediaType: string): Promise<O
   if (await isBudgetExhausted()) throw new Error('Het maandbudget voor AI is op.')
   const { ocrModel, temperature } = await getGlobalAiSettings()
   const { object, usage, providerMetadata } = await generateObject({
-    model: ocrModel,
+    model: await resolveModel(ocrModel),
     temperature,
     schema: ocrSchema,
     messages: [
