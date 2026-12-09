@@ -7,7 +7,7 @@
  */
 
 import 'server-only'
-import { and, count, desc, eq, gte, inArray, isNull, or } from 'drizzle-orm'
+import { and, count, desc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm'
 import { db, DB_MODE } from '@/lib/db'
 import { BRANCHE_SHORT_LABELS } from '@/constants/branche'
 import {
@@ -55,6 +55,14 @@ export interface PublicVacancy {
   closingDate: string | null
   /** Eigen foto (via /api/vacancy-image) of null = standaard branchefoto. */
   imageUrl: string | null
+  slug: string | null
+  seoTitle: string | null
+  seoDescription: string | null
+  keywords: string | null
+  employmentType: string
+  noindex: boolean
+  publishFrom: string | null
+  updatedAt: Date | null
 }
 
 const publicSelect = {
@@ -69,7 +77,8 @@ const visibleCondition = () =>
   and(
     inArray(clientVacancyRequests.status, OPEN_VACANCY_STATUSES),
     or(isNull(vacancyPostings.requestId), eq(vacancyPostings.published, true)),
-    or(isNull(vacancyPostings.closingDate), gte(vacancyPostings.closingDate, new Date().toISOString().slice(0, 10)))
+    or(isNull(vacancyPostings.closingDate), gte(vacancyPostings.closingDate, new Date().toISOString().slice(0, 10))),
+    or(isNull(vacancyPostings.publishFrom), lte(vacancyPostings.publishFrom, new Date().toISOString().slice(0, 10)))
   )
 
 function mapPublic(row: {
@@ -94,6 +103,14 @@ function mapPublic(row: {
     offer: posting?.offer ?? null,
     closingDate: posting?.closingDate ?? null,
     imageUrl: posting?.imagePath ? `/api/vacancy-image/${request.id}` : null,
+    slug: posting?.slug ?? null,
+    seoTitle: posting?.seoTitle ?? null,
+    seoDescription: posting?.seoDescription ?? null,
+    keywords: posting?.keywords ?? null,
+    employmentType: posting?.employmentType ?? 'FULL_TIME',
+    noindex: posting?.noindex ?? false,
+    publishFrom: posting?.publishFrom ?? null,
+    updatedAt: posting?.updatedAt ?? null,
   }
 }
 
@@ -114,7 +131,8 @@ export async function listPublicVacancies(): Promise<PublicVacancy[]> {
 
 export async function getPublicVacancy(id: string): Promise<PublicVacancy | null> {
   // Alleen zichtbare vacatures zijn publiek; een id van een gesloten/afgewezen/niet-gepubliceerde vacature geeft 404.
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return null
+  const isUuid = /^[0-9a-f-]{36}$/i.test(id)
+  if (!isUuid && !/^[a-z0-9-]{1,80}$/.test(id)) return null
   return guarded<PublicVacancy | null>(null, async () => {
     const [row] = await db
       .select(publicSelect)
@@ -122,7 +140,7 @@ export async function getPublicVacancy(id: string): Promise<PublicVacancy | null
       .innerJoin(clients, eq(clientVacancyRequests.clientId, clients.id))
       .leftJoin(jobCategories, eq(clientVacancyRequests.jobCategoryId, jobCategories.id))
       .leftJoin(vacancyPostings, eq(vacancyPostings.requestId, clientVacancyRequests.id))
-      .where(and(eq(clientVacancyRequests.id, id), visibleCondition()))
+      .where(and(isUuid ? eq(clientVacancyRequests.id, id) : eq(vacancyPostings.slug, id), visibleCondition()))
     return row ? mapPublic(row) : null
   })
 }

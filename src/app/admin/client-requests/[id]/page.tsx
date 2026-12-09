@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { formatDate } from '@/lib/utils'
+import { PHASE_LABELS, seoChecks, seoScore, vacancyPhase } from '@/lib/seo'
 import { branchePhoto } from '@/constants/photos'
 
 const STATUS_LABELS = { submitted: 'Verstuurd', reviewing: 'In behandeling', approved: 'Goedgekeurd', fulfilled: 'Vervuld', rejected: 'Afgewezen' } as const
@@ -24,6 +25,17 @@ export default async function VacancyAdminDetailPage({ params }: { params: Promi
   const posting = vacancy.posting
   const image = posting?.imagePath ? `/api/vacancy-image/${vacancy.id}` : branchePhoto(vacancy.jobCategory?.branche)
   const title = posting?.title || vacancy.jobCategory?.name || 'Vacature'
+  const phase = vacancyPhase({ requestStatus: vacancy.status, published: posting?.published ?? true, publishFrom: posting?.publishFrom ?? null, closingDate: posting?.closingDate ?? null })
+  const checks = seoChecks({
+    title,
+    seoTitle: posting?.seoTitle ?? null,
+    seoDescription: posting?.seoDescription ?? null,
+    description: posting?.description ?? null,
+    location: posting?.location ?? null,
+    hasImage: !!posting?.imagePath,
+    closingDate: posting?.closingDate ?? null,
+    keywords: posting?.keywords ?? null,
+  })
 
   return (
     <AdminShell session={session}>
@@ -55,6 +67,13 @@ export default async function VacancyAdminDetailPage({ params }: { params: Promi
                 closingDate: posting?.closingDate ?? '',
                 published: posting?.published ?? true,
                 hasImage: !!posting?.imagePath,
+                publishFrom: posting?.publishFrom ?? '',
+                slug: posting?.slug ?? '',
+                seoTitle: posting?.seoTitle ?? '',
+                seoDescription: posting?.seoDescription ?? '',
+                keywords: posting?.keywords ?? '',
+                employmentType: posting?.employmentType ?? 'FULL_TIME',
+                noindex: posting?.noindex ?? false,
               }}
             />
           </CardContent>
@@ -71,11 +90,23 @@ export default async function VacancyAdminDetailPage({ params }: { params: Promi
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">Op de website</span>
-                <Badge variant={(posting?.published ?? true) && ['submitted', 'reviewing', 'approved'].includes(vacancy.status) ? 'default' : 'secondary'}>
-                  {(posting?.published ?? true) && ['submitted', 'reviewing', 'approved'].includes(vacancy.status) ? 'Zichtbaar' : 'Verborgen'}
-                </Badge>
+                <Badge variant={phase === 'live' ? 'default' : 'secondary'}>{PHASE_LABELS[phase]}</Badge>
               </div>
               <VacancyRequestActions requestId={vacancy.id} status={vacancy.status} />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>SEO &amp; GEO-score: {seoScore(checks)}%</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1.5 text-sm">
+              {checks.map((c) => (
+                <p key={c.label} title={c.hint} className={c.ok ? 'text-green-700' : 'text-muted-foreground'}>
+                  {c.ok ? '✓' : '○'} {c.label}
+                  {!c.ok && <span className="block pl-4 text-xs">{c.hint}</span>}
+                </p>
+              ))}
             </CardContent>
           </Card>
 

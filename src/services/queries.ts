@@ -1417,3 +1417,21 @@ export async function listAdminNotifications(role: string, today: Date = new Dat
     return out.sort((a, b) => rank[a.level] - rank[b.level] || a.at.localeCompare(b.at))
   })
 }
+
+/** Alle vacatures met hun publicatiegegevens, voor het marketinggebied. */
+export async function listVacanciesForMarketing() {
+  return guarded<
+    {
+      request: typeof clientVacancyRequests.$inferSelect
+      jobCategory: typeof jobCategories.$inferSelect | null
+      posting: typeof vacancyPostings.$inferSelect | null
+    }[]
+  >([], () =>
+    db
+      .select({ request: clientVacancyRequests, jobCategory: jobCategories, posting: vacancyPostings })
+      .from(clientVacancyRequests)
+      .leftJoin(jobCategories, eq(clientVacancyRequests.jobCategoryId, jobCategories.id))
+      .leftJoin(vacancyPostings, eq(vacancyPostings.requestId, clientVacancyRequests.id))
+      .orderBy(desc(clientVacancyRequests.createdAt))
+  )
+}

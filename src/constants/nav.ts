@@ -25,6 +25,7 @@ import {
   Inbox,
   KeyRound,
   LayoutDashboard,
+  Megaphone,
   ListChecks,
   Mail,
   MessageCircleQuestion,
@@ -90,6 +91,11 @@ export const ADMIN_NAV: NavGroup[] = [
       { label: 'Vacature-aanvragen', href: '/admin/client-requests', icon: Inbox },
       { label: 'Gedeelde profielen', href: '/admin/client-shares', icon: Share2 },
     ],
+  },
+  {
+    label: 'Marketing',
+    icon: Megaphone,
+    items: [{ label: 'Vacatures & SEO', href: '/admin/marketing', icon: Megaphone }],
   },
   {
     label: 'Onboarding & Training',

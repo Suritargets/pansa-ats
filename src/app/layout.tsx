@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Montserrat, Teko } from "next/font/google";
 import "./globals.css";
+import { siteUrl } from "@/lib/seo";
 
 const montserrat = Montserrat({
   variable: "--font-montserrat",
@@ -15,6 +16,7 @@ const teko = Teko({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: "Pansa ATS",
   description: "Applicant Tracking System — Pansa Group of Companies",
 };

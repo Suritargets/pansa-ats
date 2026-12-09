@@ -14,7 +14,8 @@ import { requireSession } from '@/lib/auth'
 import { logAuditEvent } from '@/lib/audit'
 import { STAFF_ROLES } from '@/lib/roles'
 import { uploadVacancyImage } from '@/lib/blob'
-import { clientVacancyRequests, vacancyPostings } from '../../drizzle/schema'
+import { slugify, EMPLOYMENT_TYPES } from '@/lib/seo'
+import { clientVacancyRequests, jobCategories, vacancyPostings } from '../../drizzle/schema'
 
 const text = (v: FormDataEntryValue | null, max: number) => String(v ?? '').trim().slice(0, max) || null
 
@@ -24,7 +25,26 @@ export async function saveVacancyPosting(requestId: string, formData: FormData):
   if (!request) return { error: 'Vacature niet gevonden.' }
 
   const closing = text(formData.get('closingDate'), 10)
-  if (closing && !/^\d{4}-\d{2}-\d{2}$/.test(closing)) return { error: 'Ongeldige sluitingsdatum.' }
+  const from = text(formData.get('publishFrom'), 10)
+  for (const d of [closing, from]) if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) return { error: 'Ongeldige datum.' }
+  if (closing && from && closing < from) return { error: 'De sluitingsdatum ligt voor de startdatum.' }
+
+  const employmentType = String(formData.get('employmentType') ?? 'FULL_TIME')
+  if (!EMPLOYMENT_TYPES.some((t) => t.value === employmentType)) return { error: 'Ongeldig type dienstverband.' }
+
+  // Leesbare URL: eigen invoer of titel; uniek binnen alle vacatures.
+  const [meta] = await db
+    .select({ category: jobCategories.name })
+    .from(clientVacancyRequests)
+    .leftJoin(jobCategories, eq(clientVacancyRequests.jobCategoryId, jobCategories.id))
+    .where(eq(clientVacancyRequests.id, requestId))
+  const baseSlug = slugify(String(formData.get('slug') ?? '')) || slugify(String(formData.get('title') ?? '') || meta?.category || 'vacature') || 'vacature'
+  let slug = baseSlug
+  for (let n = 2; n < 50; n++) {
+    const [taken] = await db.select({ id: vacancyPostings.requestId }).from(vacancyPostings).where(eq(vacancyPostings.slug, slug))
+    if (!taken || taken.id === requestId) break
+    slug = `${baseSlug}-${n}`
+  }
 
   const values: Partial<typeof vacancyPostings.$inferInsert> = {
     title: text(formData.get('title'), 150),
@@ -33,6 +53,13 @@ export async function saveVacancyPosting(requestId: string, formData: FormData):
     requirementsText: text(formData.get('requirementsText'), 4000),
     offer: text(formData.get('offer'), 4000),
     closingDate: closing,
+    publishFrom: from,
+    slug,
+    seoTitle: text(formData.get('seoTitle'), 70),
+    seoDescription: text(formData.get('seoDescription'), 200),
+    keywords: text(formData.get('keywords'), 300),
+    employmentType,
+    noindex: formData.get('noindex') === 'on',
     published: formData.get('published') === 'on',
     updatedBy: session.userId,
     updatedAt: new Date(),
@@ -54,6 +81,8 @@ export async function saveVacancyPosting(requestId: string, formData: FormData):
   revalidatePath('/admin/client-requests')
   revalidatePath(`/admin/client-requests/${requestId}`)
   revalidatePath('/vacatures')
+  revalidatePath('/sitemap.xml')
+  revalidatePath('/llms.txt')
   revalidatePath(`/vacatures/${requestId}`)
   return {}
 }

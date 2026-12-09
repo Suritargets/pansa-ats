@@ -6,12 +6,19 @@
  * WAAROM: Bron zijn de open personeelsaanvragen van clients, zonder klantnaam en zonder persoonsgegevens.
  */
 
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowDownUp, ChevronRight, Search } from 'lucide-react'
 import { getSession } from '@/lib/auth'
 import { listPublicVacancies } from '@/services/public'
 import { PortalShell, ChipBar } from '@/components/portal/PortalShell'
 import { VacancyCard } from '@/components/portal/VacancyCard'
+
+export const metadata: Metadata = {
+  title: 'Vacatures in Suriname | Pansa Group',
+  description: 'Bekijk openstaande vacatures bij Pansa Group in Suriname: mijnbouw, industrie, techniek en meer. Solliciteer online.',
+  alternates: { canonical: '/vacatures' },
+}
 
 export default async function VacaturesPage({
   searchParams,

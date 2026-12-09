@@ -1118,7 +1118,14 @@ export const vacancyPostings = pgTable('vacancy_postings', {
   description: text('description'),
   requirementsText: text('requirements_text'),
   offer: text('offer'),
-  closingDate: text('closing_date'), // yyyy-mm-dd
+  closingDate: text('closing_date'), // yyyy-mm-dd — laatste dag op de website
+  publishFrom: text('publish_from'), // yyyy-mm-dd — eerste dag op de website (leeg = direct)
+  slug: text('slug').unique(), // leesbare URL: /vacatures/<slug>
+  seoTitle: text('seo_title'),
+  seoDescription: text('seo_description'),
+  keywords: text('keywords'),
+  employmentType: text('employment_type').notNull().default('FULL_TIME'), // schema.org: FULL_TIME | PART_TIME | CONTRACTOR | TEMPORARY
+  noindex: boolean('noindex').notNull().default(false),
   imagePath: text('image_path'), // pad in de private blob store
   published: boolean('published').notNull().default(true),
   updatedBy: uuid('updated_by').references(() => profiles.id),

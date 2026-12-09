@@ -16,12 +16,56 @@ import { PortalShell } from '@/components/portal/PortalShell'
 import { daysAgoLabel } from '@/components/portal/VacancyCard'
 import { branchePhoto } from '@/constants/photos'
 import { formatDate } from '@/lib/utils'
+import type { Metadata } from 'next'
+import { jobPostingJsonLd, siteUrl, SITE_NAME } from '@/lib/seo'
+
+function plainDescription(v: NonNullable<Awaited<ReturnType<typeof getPublicVacancy>>>): string {
+  return (
+    v.description ??
+    `Als ${v.title.toLowerCase()} werk je in de sector ${v.branche.toLowerCase()} bij een van de clients van CCC H. Pansa & Sons N.V. Pansa begeleidt je van registratie tot inductie en de eerste werkdagen on site.`
+  )
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params
+  const v = await getPublicVacancy(id)
+  if (!v) return { title: 'Vacature niet gevonden', robots: { index: false } }
+  const base = siteUrl()
+  const canonical = `${base}/vacatures/${v.slug ?? v.id}`
+  const title = v.seoTitle || `${v.title} in ${v.place}`
+  const description = (v.seoDescription || plainDescription(v)).replace(/\s+/g, ' ').slice(0, 160)
+  const image = v.imageUrl ? `${base}${v.imageUrl}` : `${base}${branchePhoto(v.brancheKey)}`
+  return {
+    title: `${title} | ${SITE_NAME}`,
+    description,
+    keywords: v.keywords ?? undefined,
+    alternates: { canonical },
+    robots: v.noindex ? { index: false, follow: false } : { index: true, follow: true },
+    openGraph: { type: 'website', title, description, url: canonical, siteName: SITE_NAME, images: [{ url: image }] },
+    twitter: { card: 'summary_large_image', title, description, images: [image] },
+  }
+}
 
 export default async function VacancyDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const [session, vacancy] = await Promise.all([getSession(), getPublicVacancy(id)])
   if (!vacancy) notFound()
   const candidateSession = session?.role === 'candidate' ? session : null
+  const jsonLd = jobPostingJsonLd({
+    id: vacancy.id,
+    slug: vacancy.slug,
+    title: vacancy.title,
+    description: plainDescription(vacancy),
+    place: vacancy.place,
+    brancheLabel: vacancy.branche,
+    employmentType: vacancy.employmentType,
+    datePosted: vacancy.publishFrom ? new Date(vacancy.publishFrom) : vacancy.createdAt,
+    validThrough: vacancy.closingDate,
+    imageUrl: vacancy.imageUrl,
+    quantity: vacancy.quantity,
+    requirementsText: vacancy.requirementsText,
+    keywords: vacancy.keywords,
+  })
 
   return (
     <PortalShell
@@ -40,6 +84,9 @@ export default async function VacancyDetailPage({ params }: { params: Promise<{ 
         </div>
       }
     >
+      {!vacancy.noindex && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
+      )}
       <div className="flex items-start justify-between gap-3">
         <h1 className="font-sans text-3xl leading-tight font-black">{vacancy.title}</h1>
         {vacancy.isNew && (
