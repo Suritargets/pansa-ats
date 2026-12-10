@@ -1,4 +1,5 @@
-import { requireAccess } from '@/lib/access'
+import { getAccessMap, requireAccess } from '@/lib/access'
+import { atLeast } from '@/lib/access-areas'
 import { listAllInterviewQuestions } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { InterviewQuestionForm } from '@/components/admin/InterviewQuestionForm'
@@ -20,6 +21,7 @@ const TYPE_LABELS: Record<InterviewType, string> = {
 
 export default async function InterviewQuestionsSettingsPage() {
   const session = await requireAccess('settings', 'read')
+  const canEdit = atLeast((await getAccessMap(session)).settings, 'edit')
   const questions = await listAllInterviewQuestions()
 
   return (
@@ -58,6 +60,7 @@ export default async function InterviewQuestionsSettingsPage() {
                   <TableCell className="text-foreground">
                     {q.text}
                     {q.category && <span className="ml-1 text-xs text-muted-foreground">({q.category})</span>}
+                    {canEdit && (
                     <details className="mt-1.5">
                       <summary className="cursor-pointer text-xs text-primary">Bewerken</summary>
                       <form action={updateInterviewQuestion.bind(null, q.id)} className="mt-2 space-y-2">
@@ -79,13 +82,14 @@ export default async function InterviewQuestionsSettingsPage() {
                         </div>
                       </form>
                     </details>
+                    )}
                   </TableCell>
                   <TableCell className="text-muted-foreground">{q.stepOrder}</TableCell>
                   <TableCell>
                     <Badge variant={q.active ? 'default' : 'secondary'}>{q.active ? 'Actief' : 'Inactief'}</Badge>
                   </TableCell>
                   <TableCell>
-                    <InterviewQuestionToggle id={q.id} active={q.active} />
+                    {canEdit && <InterviewQuestionToggle id={q.id} active={q.active} />}
                   </TableCell>
                 </TableRow>
               ))}
@@ -93,7 +97,7 @@ export default async function InterviewQuestionsSettingsPage() {
           </Table>
         </div>
 
-        <InterviewQuestionForm />
+        {canEdit && <InterviewQuestionForm />}
       </div>
     </AdminShell>
   )

@@ -9,7 +9,8 @@
 
 import { eq, ilike, or, sql, type SQL } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { requireAccess } from '@/lib/access'
+import { getAccessMap, requireAccess } from '@/lib/access'
+import { atLeast } from '@/lib/access-areas'
 import { registrationLabel } from '@/lib/registration'
 import { APPLICATION_STATUS_LABELS } from '@/types/database'
 import { applications, candidates, clients, suppliers } from '../../drizzle/schema'
@@ -32,7 +33,10 @@ function escapeLike(value: string): string {
 const LIMIT = 5
 
 export async function globalSearch(query: string): Promise<SearchResult[]> {
-  await requireAccess('candidates', 'read')
+  const session = await requireAccess('candidates', 'read')
+  // Per groep alleen zoeken waar de medewerker minstens 'lezen' heeft ("geen" op clients/leveranciers/sollicitaties wint).
+  const access = await getAccessMap(session)
+  const canSee = (area: 'candidates' | 'applications' | 'clients' | 'suppliers') => atLeast(access[area], 'read')
 
   const term = query.trim().slice(0, 100)
   if (term.length < 2) return []
@@ -67,7 +71,8 @@ export async function globalSearch(query: string): Promise<SearchResult[]> {
   if (seq !== null) applicationConditions.push(eq(candidates.registrationSeq, seq))
 
   const [candidateRows, applicationRows, clientRows, supplierRows] = await Promise.all([
-    db
+    canSee('candidates')
+      ? db
       .select({
         id: candidates.id,
         firstName: candidates.firstName,
@@ -79,8 +84,10 @@ export async function globalSearch(query: string): Promise<SearchResult[]> {
       })
       .from(candidates)
       .where(or(...candidateConditions))
-      .limit(LIMIT),
-    db
+      .limit(LIMIT)
+      : Promise.resolve([] as never[]),
+    canSee('applications')
+      ? db
       .select({
         id: applications.id,
         positionApplied: applications.positionApplied,
@@ -93,17 +100,22 @@ export async function globalSearch(query: string): Promise<SearchResult[]> {
       .from(applications)
       .innerJoin(candidates, eq(applications.candidateId, candidates.id))
       .where(or(...applicationConditions))
-      .limit(LIMIT),
-    db
+      .limit(LIMIT)
+      : Promise.resolve([] as never[]),
+    canSee('clients')
+      ? db
       .select({ id: clients.id, name: clients.name, contactName: clients.contactName })
       .from(clients)
       .where(or(ilike(clients.name, pattern), ilike(clients.contactName, pattern), ilike(sql`${clients.id}::text`, prefix)))
-      .limit(LIMIT),
-    db
+      .limit(LIMIT)
+      : Promise.resolve([] as never[]),
+    canSee('suppliers')
+      ? db
       .select({ id: suppliers.id, name: suppliers.name, contactName: suppliers.contactName })
       .from(suppliers)
       .where(or(ilike(suppliers.name, pattern), ilike(suppliers.contactName, pattern), ilike(sql`${suppliers.id}::text`, prefix)))
-      .limit(LIMIT),
+      .limit(LIMIT)
+      : Promise.resolve([] as never[]),
   ])
 
   return [

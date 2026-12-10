@@ -6,7 +6,7 @@
  */
 
 import { revalidatePath } from 'next/cache'
-import { eq } from 'drizzle-orm'
+import { count, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { requireAccess } from '@/lib/access'
 import { formQuestions } from '../../drizzle/schema'
@@ -19,7 +19,7 @@ function readFields(formData: FormData) {
   const fieldType = String(formData.get('fieldType') ?? 'text')
   const options = String(formData.get('options') ?? '')
     .split('\n')
-    .map((o) => o.trim())
+    .map((o) => o.trim().slice(0, 100))
     .filter(Boolean)
     .slice(0, 30)
   return {
@@ -44,6 +44,8 @@ export async function createFormQuestion(formData: FormData): Promise<void> {
   const fields = readFields(formData)
   if (!fields.label) return
   if (fields.fieldType === 'select' && fields.options.length < 2) return
+  const [{ total }] = await db.select({ total: count() }).from(formQuestions).where(eq(formQuestions.form, fields.form))
+  if (total >= 50) return // maximaal 50 eigen vragen per formulier
   await db.insert(formQuestions).values(fields)
   refresh()
 }

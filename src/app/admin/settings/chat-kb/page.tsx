@@ -109,7 +109,7 @@ async function KnowledgeTab() {
         </p>
         <form action={importHrStarterKnowledge}>
           <Button type="submit" variant="outline" size="sm">
-            HR-startkennis toevoegen (werkproces)
+            Startkennis toevoegen (werkproces en website)
           </Button>
         </form>
       </div>

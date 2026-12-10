@@ -55,6 +55,8 @@ export function PublicVacancyRequestForm({
   return (
     <form action={submitPublicVacancyRequest} className="w-full space-y-4">
       <input type="hidden" name="redirectTo" value={redirectTo} />
+      {/* Honeypot tegen bots: voor mensen onzichtbaar en leeg */}
+      <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
 
       {saved && (
         <Alert>

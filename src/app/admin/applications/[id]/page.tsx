@@ -7,7 +7,8 @@ import { CandidatePhotoControl } from '@/components/admin/CandidatePhotoControl'
 import { ApplicationTrainings } from '@/components/admin/ApplicationTrainings'
 import { getClientLanguageSettings } from '@/lib/portal-lang'
 import { notFound } from 'next/navigation'
-import { requireAccess } from '@/lib/access'
+import { getAccessMap, requireAccess } from '@/lib/access'
+import { atLeast } from '@/lib/access-areas'
 import { PHOTO_ROLES } from '@/lib/roles'
 import {
   getApplicationById,
@@ -35,6 +36,7 @@ import { CandidateAccountPanel } from '@/components/admin/CandidateAccountPanel'
 
 export default async function ApplicationDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await requireAccess('applications', 'read')
+  const canChangeStatus = atLeast((await getAccessMap(session)).applications, 'edit')
   const { id } = await params
 
   const application = await getApplicationById(id)
@@ -120,6 +122,7 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
           ) : undefined
         }
         extraAnswers={extraAnswers}
+        canChangeStatus={canChangeStatus}
         application={application}
         documents={documents}
         interviews={interviews}

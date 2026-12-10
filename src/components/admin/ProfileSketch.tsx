@@ -100,6 +100,7 @@ export function ProfileSketch({
   photoSrc,
   photoControl,
   extraAnswers,
+  canChangeStatus = true,
 }: {
   application: ApplicationWithCandidate
   documents: ApplicationDocument[]
@@ -124,6 +125,8 @@ export function ProfileSketch({
   photoControl?: React.ReactNode
   /** Antwoorden op eigen formuliervragen (Instellingen → Formulieren). */
   extraAnswers?: { id: string; label: string; value: string }[]
+  /** Mag de gebruiker de status wijzigen (toegang 'bewerken' op Sollicitaties)? Anders worden de knoppen niet getoond. */
+  canChangeStatus?: boolean
 }) {
   const { candidate } = application
   const fullName = `${candidate.firstName} ${candidate.lastName}`
@@ -149,7 +152,7 @@ export function ProfileSketch({
           <h1 className="text-4xl font-semibold text-foreground">Sollicitatie details</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">Inzicht in sollicitatie en proces</p>
         </div>
-        <StatusActions applicationId={application.id} currentStatus={application.status} nextStatus={nextStatus} previousStatus={previousStatus && STATUS_FLOW.includes(previousStatus) ? previousStatus : null} layout="inline" />
+        {canChangeStatus && <StatusActions applicationId={application.id} currentStatus={application.status} nextStatus={nextStatus} previousStatus={previousStatus && STATUS_FLOW.includes(previousStatus) ? previousStatus : null} layout="inline" />}
       </div>
 
       <Card className="rounded-2xl shadow-sm">

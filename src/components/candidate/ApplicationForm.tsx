@@ -256,6 +256,7 @@ async function runUploads(applicationId: string, uploadToken: string, jobs: Pend
 
 export function ApplicationForm({ mode, companies, jobCategories, ocrData, initialScanFile, onSaved, customQuestions = [] }: ApplicationFormProps) {
   const [extraAnswers, setExtraAnswers] = useState<Record<string, string>>({})
+  const [honeypot, setHoneypot] = useState('') // tegen bots: mensen laten dit veld leeg
   const [status, setStatus] = useState<'idle' | 'submitting' | 'done' | 'partial' | 'error'>('idle')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [cvFile, setCvFile] = useState<File | null>(null)
@@ -332,6 +333,7 @@ export function ApplicationForm({ mode, companies, jobCategories, ocrData, initi
         source: mode === 'digitize' ? 'digitized_paper' : 'online_form',
         coverNote: values.coverNote,
         extraAnswers: mode === 'public' ? extraAnswers : undefined,
+        website: honeypot,
         candidate: {
           registrationNumber: values.registrationNumber || undefined,
           policeClearanceDate: values.policeClearanceDate || undefined,
@@ -811,6 +813,18 @@ export function ApplicationForm({ mode, companies, jobCategories, ocrData, initi
       </section>
       )}
 
+      {mode === 'public' && (
+        <input
+          type="text"
+          name="website"
+          value={honeypot}
+          onChange={(e) => setHoneypot(e.target.value)}
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+          className="absolute -left-[9999px] h-0 w-0 opacity-0"
+        />
+      )}
       {isLastStep && mode === 'public' && (
         <CustomQuestionFields
           questions={customQuestions}

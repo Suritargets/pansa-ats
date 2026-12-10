@@ -15,7 +15,7 @@ import { vacancyPostings } from '../../../../../drizzle/schema'
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: 'Niet gevonden.' }, { status: 404 })
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return NextResponse.json({ error: 'Niet gevonden.' }, { status: 404 })
 
   const session = await getSession()
   const isStaff = !!session && (STAFF_ROLES as readonly string[]).includes(session.role)

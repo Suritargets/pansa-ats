@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ChevronLeft, ExternalLink } from 'lucide-react'
-import { requireAnyAccess } from '@/lib/access'
+import { getAccessMap, requireAnyAccess } from '@/lib/access'
+import { atLeast } from '@/lib/access-areas'
 import { listFormAnswers } from '@/services/form-answers'
 import { getVacancyRequestDetail } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
@@ -20,8 +21,11 @@ const STATUS_LABELS = { submitted: 'Verstuurd', reviewing: 'In behandeling', app
 export default async function VacancyAdminDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await requireAnyAccess(['clientzone', 'marketing'], 'read')
   const { id } = await params
+  const access = await getAccessMap(session)
+  const canSeeRequests = atLeast(access.clientzone, 'read')
+  const canEditRequests = atLeast(access.clientzone, 'edit')
   const vacancy = await getVacancyRequestDetail(id)
-  const extraAnswers = vacancy ? await listFormAnswers('vacancy_request', id) : []
+  const extraAnswers = vacancy && canSeeRequests ? await listFormAnswers('vacancy_request', id) : []
   if (!vacancy) notFound()
   const posting = vacancy.posting
   const image = posting?.imagePath ? `/api/vacancy-image/${vacancy.id}` : branchePhoto(vacancy.jobCategory?.branche)
@@ -41,7 +45,7 @@ export default async function VacancyAdminDetailPage({ params }: { params: Promi
   return (
     <AdminShell session={session}>
       <PageHeader title={title} subtitle={`${vacancy.client.name} · ${vacancy.quantity}× · aangemaakt ${formatDate(vacancy.createdAt)}`}>
-        <Button variant="outline" nativeButton={false} render={<Link href="/admin/client-requests" />}>
+        <Button variant="outline" nativeButton={false} render={<Link href={canSeeRequests ? '/admin/client-requests' : '/admin/marketing'} />}>
           <ChevronLeft className="size-4" />
           Alle vacatures
         </Button>
@@ -93,7 +97,7 @@ export default async function VacancyAdminDetailPage({ params }: { params: Promi
                 <span className="text-muted-foreground">Op de website</span>
                 <Badge variant={phase === 'live' ? 'default' : 'secondary'}>{PHASE_LABELS[phase]}</Badge>
               </div>
-              <VacancyRequestActions requestId={vacancy.id} status={vacancy.status} />
+              {canEditRequests && <VacancyRequestActions requestId={vacancy.id} status={vacancy.status} />}
             </CardContent>
           </Card>
 

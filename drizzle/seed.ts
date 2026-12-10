@@ -112,6 +112,11 @@ async function main() {
     .from(schema.onboardingStepTemplates)
     .where(isNull(schema.onboardingStepTemplates.companyId))
   let addedSteps = 0
+  // Zodra de stappen bestaan zijn ze beheerbaar in de app (Instellingen → Onboarding-stappen): niet opnieuw zaaien,
+  // anders keert een hernoemde of verwijderde stap terug.
+  if (existingSteps.length > 0) {
+    console.log(`  ${existingSteps.length} onboarding-stappen bestaan al — beheer via Instellingen. Overgeslagen.`)
+  } else {
   for (let i = 0; i < ONBOARDING_STEPS.length; i++) {
     const step = ONBOARDING_STEPS[i]
     const existing = existingSteps.find((e) => e.title === step.title)
@@ -126,6 +131,7 @@ async function main() {
     }
   }
   console.log(`  ${ONBOARDING_STEPS.length} onboarding-stappen OK (${addedSteps} nieuw).`)
+  }
 
   const adminEmail = process.env.SEED_ADMIN_EMAIL
   const adminPassword = process.env.SEED_ADMIN_PASSWORD

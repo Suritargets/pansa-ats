@@ -42,7 +42,8 @@ export function validateAnswers(questions: FormQuestion[], answers: Record<strin
     }
     if (q.fieldType === 'select' && !q.options.includes(value)) return `Kies een geldig antwoord bij "${q.label}".`
     if (q.fieldType === 'yesno' && value !== 'Ja' && value !== 'Nee') return `Kies ja of nee bij "${q.label}".`
-    if (q.fieldType === 'number' && !Number.isFinite(Number(value))) return `Vul een getal in bij "${q.label}".`
+    if (q.fieldType === 'number' && (!Number.isFinite(Number(value)) || Math.abs(Number(value)) > 1e12)) return `Vul een geldig getal in bij "${q.label}".`
+    if (q.fieldType === 'date' && !(/^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)))) return `Vul een geldige datum in bij "${q.label}".`
   }
   return null
 }

@@ -10,7 +10,7 @@
  */
 
 import 'server-only'
-import { and, count, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm'
+import { and, count, countDistinct, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm'
 import { db, DB_MODE } from '@/lib/db'
 import {
   apiKeys,
@@ -882,7 +882,8 @@ const FUNNEL_ORDER: ApplicationStatus[] = ['new', 'in_review', 'shortlisted', 'i
 export async function getReportingStats(): Promise<ReportingStats> {
   return guarded<ReportingStats>({ funnel: [], avgTimeInStageDays: [] }, async () => {
     const reachedRows = await db
-      .select({ status: applicationStatusHistory.toStatus, value: count() })
+      // Unieke sollicitaties per fase: een stap terug en weer vooruit telt niet dubbel.
+      .select({ status: applicationStatusHistory.toStatus, value: countDistinct(applicationStatusHistory.applicationId) })
       .from(applicationStatusHistory)
       .groupBy(applicationStatusHistory.toStatus)
     const reachedByStatus = Object.fromEntries(reachedRows.map((r) => [r.status, r.value])) as Partial<
@@ -1028,7 +1029,12 @@ export async function getReportsOverview(requestedYear?: number): Promise<Report
       const offsets = [5, 4, 3, 2, 1, 0]
 
       const cumulative = (dates: Date[], offset: number) => dates.filter((d) => d < endOf(offset)).length
-      const activeTransitions = historyRows.filter((r) => r.toStatus === 'active')
+      // Een plaatsing telt één keer per sollicitatie (de eerste keer 'Actief'), ook na terugzetten en heropenen.
+      const firstActiveByApp = new Map<string, (typeof historyRows)[number]>()
+      for (const r of [...historyRows].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())) {
+        if (r.toStatus === 'active' && !firstActiveByApp.has(r.applicationId)) firstActiveByApp.set(r.applicationId, r)
+      }
+      const activeTransitions = [...firstActiveByApp.values()]
       const inMonth = (rows: { createdAt: Date }[], offset: number) =>
         rows.filter((r) => r.createdAt >= startOf(offset) && r.createdAt < endOf(offset)).length
 

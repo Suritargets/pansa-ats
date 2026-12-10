@@ -13,6 +13,7 @@ import { redirect } from 'next/navigation'
 import { and, eq, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { answersFromFormData, listFormQuestions, saveFormAnswers } from '@/services/form-answers'
+import { isThrottledSubmission } from '@/lib/submit-throttle'
 import { validateAnswers } from '@/lib/form-questions'
 import { logAuditEvent } from '@/lib/audit'
 import { dispatchWebhookEvent } from '@/lib/webhooks'
@@ -39,16 +40,20 @@ function parseJobScope(raw: FormDataEntryValue | null): JobScopeEntry[] {
 }
 
 export async function submitPublicVacancyRequest(formData: FormData): Promise<void> {
-  const companyName = String(formData.get('companyName') ?? '').trim()
-  const contactName = String(formData.get('contactName') ?? '').trim()
-  const contactEmail = String(formData.get('contactEmail') ?? '').trim().toLowerCase()
-  const contactPhone = String(formData.get('contactPhone') ?? '').trim() || null
+  const companyName = String(formData.get('companyName') ?? '').trim().slice(0, 200)
+  const contactName = String(formData.get('contactName') ?? '').trim().slice(0, 200)
+  const contactEmail = String(formData.get('contactEmail') ?? '').trim().toLowerCase().slice(0, 200)
+  const contactPhone = String(formData.get('contactPhone') ?? '').trim().slice(0, 50) || null
   const jobCategoryId = String(formData.get('jobCategoryId') ?? '').trim() || null
-  const quantity = Number(formData.get('quantity') ?? 1) || 1
-  const notes = String(formData.get('notes') ?? '').trim() || null
+  const quantity = Math.min(500, Math.max(1, Math.trunc(Number(formData.get('quantity') ?? 1)) || 1))
+  const notes = String(formData.get('notes') ?? '').trim().slice(0, 4000) || null
   const referenceNumber = String(formData.get('referenceNumber') ?? '').trim().slice(0, 100) || null
   const jobScope = parseJobScope(formData.get('jobScope'))
   const redirectTo = safeRedirectPath(formData.get('redirectTo'))
+
+  // Honeypot: bots vullen het verborgen veld in; doe alsof het gelukt is zonder iets op te slaan.
+  if (String(formData.get('website') ?? '').trim()) redirect(`${redirectTo}?saved=1`)
+  if (await isThrottledSubmission('vacancy_request', contactEmail)) redirect(`${redirectTo}?error=1`)
 
   const questions = await listFormQuestions('staffing')
   const answers = answersFromFormData(formData)

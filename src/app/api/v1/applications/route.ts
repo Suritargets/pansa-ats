@@ -9,7 +9,7 @@
 import { z } from 'zod'
 import { verifyApiKey } from '@/lib/api-keys'
 import { jsonResponse, corsPreflight } from '@/lib/cors'
-import { DUPLICATE_APPLICATION } from '@/lib/service-result'
+import { DUPLICATE_APPLICATION, INVALID_ANSWERS } from '@/lib/service-result'
 import { submitApplication } from '@/services/applications'
 
 const bodySchema = z.object({
@@ -17,6 +17,8 @@ const bodySchema = z.object({
   jobCategoryId: z.string().uuid().optional(),
   positionApplied: z.string().min(1),
   coverNote: z.string().optional(),
+  /** Antwoorden op eigen formuliervragen, per vraag-id (zie Instellingen → Formulieren). */
+  extraAnswers: z.record(z.string(), z.string()).optional(),
   candidate: z.object({
     firstName: z.string().min(1),
     lastName: z.string().min(1),
@@ -42,12 +44,13 @@ export async function POST(request: Request) {
       positionApplied: parsed.data.positionApplied,
       source: 'online_form',
       coverNote: parsed.data.coverNote,
+      extraAnswers: parsed.data.extraAnswers,
       candidate: parsed.data.candidate,
     },
     false
   )
 
-  if (!result.success) return jsonResponse({ error: result.error }, { status: result.code === DUPLICATE_APPLICATION ? 409 : 500 })
+  if (!result.success) return jsonResponse({ error: result.error }, { status: result.code === DUPLICATE_APPLICATION ? 409 : result.code === INVALID_ANSWERS ? 400 : 500 })
 
   return jsonResponse({ data: { applicationId: result.data.applicationId } }, { status: 201 })
 }

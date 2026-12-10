@@ -20,8 +20,12 @@ export async function loadAccessRules(profileId: string) {
   if (DB_MODE === 'demo') return []
   try {
     return await db.select().from(staffAccessRules).where(eq(staffAccessRules.profileId, profileId))
-  } catch {
-    return [] // tabel bestaat nog niet
+  } catch (error) {
+    // Alleen een ontbrekende tabel (migratie nog niet gedraaid) valt terug op de rolstandaard. Bij een andere
+    // fout niet: dan zou een "geen"-regel tijdelijk vervallen (fail-open). De fout wordt doorgegeven.
+    const text = `${(error as { code?: string })?.code ?? ''} ${(error as Error)?.message ?? ''} ${(error as { cause?: Error })?.cause?.message ?? ''}`
+    if (/42P01|does not exist/i.test(text)) return []
+    throw error
   }
 }
 

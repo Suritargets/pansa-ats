@@ -58,12 +58,18 @@ Wil je automatisch op schema (cloud-routine)? Zeg het; dat is bewust nog niet aa
 - [ ] Mail-outbox: geen blijvend `failed`/`pending` items; `CRON_SECRET` aanwezig
 - [ ] Migraties in `drizzle/migrations` komen overeen met wat op Neon staat
 - [ ] Open dagelijkse PR's (`daily/*`): dubbel of verouderd?
+- [ ] Toegangsrechten per medewerker (`src/lib/access.ts`, `access-areas.ts`): elke pagina gebruikt `requireAccess(onderdeel,'read')`, elke server action/API `edit`; "none" wint; verlopen regels vallen terug op rol; `users`-beheer blijft super_admin
+- [ ] Beheerschermen Instellingen (Formulieren, Onboarding-stappen, Interviewvragen): acties eisen `settings`+`edit`; invoer begrensd; verwijderen van gebruikte stappen geblokkeerd
+- [ ] Eigen formuliervragen (`form_questions`/`form_answers`): publieke inzendingen valideren verplicht/type/keuzes server-side; antwoorden alleen leesbaar voor staff met `applications`/`clientzone`; geen misbruik (lengte, aantal)
+- [ ] Vacatures zijn alleen publiek na expliciet publiceren (`vacancyPostings.published`)
 
 ### Processen (`ats-processen`)
 - [ ] Pipeline-stappen en statussen volgen PGC-HR-PR-0501-05 (werving, selectie, introductie)
 - [ ] Formuliervelden komen overeen met de F-formulieren (registratie, CV, interviews, antecedenten, induction, basisgegevens, arbeidsovereenkomst)
 - [ ] Personeelsdossier-index, contracten/badges, onboarding-stappen per bedrijf
-- [ ] Rollen: wie mag wat (super_admin, hr_staff, recruiter, client, candidate)
+- [ ] Rollen: wie mag wat (super_admin, hr_staff, recruiter, marketing, client, candidate) en de toegangsregels per medewerker
+- [ ] Statusflow: stap terug, heropenen, Ingetrokken en Afwijzen (reden verplicht, geschiedenis klopt)
+- [ ] Onboarding-stappen en interviewvragen zijn beheerbaar en komen overeen met F-formulieren / PGC-HR-PR-0501-05
 - [ ] Klant- en kandidaatportaal tonen alleen wat het proces toestaat
 
 ### AI-leren (`ats-ai-leren`)
@@ -90,6 +96,8 @@ Wil je automatisch op schema (cloud-routine)? Zeg het; dat is bewust nog niet aa
 - [ ] Rollen en rechten: super_admin, hr_staff, recruiter (wat ziet/doet wie); externe recruiter beperkt tot eigen werk
 - [ ] Admin-menu per rol, vacatures plaatsen/bewerken, delen met client (talen), kandidaat-accounts, trainingen, onboarding, payroll-export
 **Alle portalen**
+- [ ] Eigen vragen op `/apply` (laatste stap) en `/request-staffing` zichtbaar, verplicht afgedwongen, NL/EN-tekst, mobiel
+- [ ] Rondleiding (`?`-knop) en favicon/OG-image aanwezig
 - [ ] Chat-widget aanwezig waar bedoeld; mobiele weergave; lege toestanden en foutmeldingen
 
 ## 6. Werkwijze aanpassen

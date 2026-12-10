@@ -21,7 +21,8 @@ import { dispatchWebhookEvent } from '@/lib/webhooks'
 import { enqueueMail } from '@/lib/mail'
 import { sanitizeCoi } from '@/constants/coi'
 import { SNIFFED_MIME, sanitizeFileName, sniffFile } from '@/lib/file-sniff'
-import { DUPLICATE_APPLICATION, type ServiceResult } from '@/lib/service-result'
+import { isThrottledSubmission } from '@/lib/submit-throttle'
+import { DUPLICATE_APPLICATION, INVALID_ANSWERS, type ServiceResult } from '@/lib/service-result'
 
 const MAX_DOCUMENT_SIZE_BYTES = 8 * 1024 * 1024
 // Wat een sollicitant zelf mag uploaden (met uploadToken). Dossierstukken die HR verifieert of
@@ -59,6 +60,8 @@ export interface NewApplicationInput {
   positionApplied: string
   source: ApplicationSource
   coverNote?: string
+  /** Honeypot: een verborgen veld dat mensen leeg laten. Gevuld = bot. */
+  website?: string
   /** Antwoorden op eigen formuliervragen, per vraag-id (alleen publiek formulier). */
   extraAnswers?: Record<string, string>
   candidate: {
@@ -153,13 +156,19 @@ export async function submitApplication(
   input: NewApplicationInput,
   requireStaff = false
 ): Promise<ServiceResult<{ applicationId: string; candidateId: string; uploadToken: string; reusedCandidate: boolean }>> {
+  // De toegangscontrole staat bewust buiten de try: een redirect (geen toegang) mag niet als fout worden opgevangen.
+  if (requireStaff) await requireAccess('applications', 'edit')
+  if (!requireStaff) {
+    if (input.website?.trim()) return { success: false, error: 'Aanvraag kon niet worden opgeslagen. Probeer het opnieuw.' }
+    if (await isThrottledSubmission('application', input.candidate.email)) {
+      return { success: false, error: 'Er zijn te veel aanvragen verstuurd. Probeer het over een uur opnieuw of neem contact met ons op.' }
+    }
+  }
   try {
-    if (requireStaff) await requireAccess('applications', 'edit')
-
     const customQuestions = requireStaff ? [] : await listFormQuestions('apply')
     const extraAnswers = input.extraAnswers ?? {}
     const answerError = validateAnswers(customQuestions, extraAnswers)
-    if (answerError) return { success: false, error: answerError }
+    if (answerError) return { success: false, error: answerError, code: INVALID_ANSWERS }
 
     // Dezelfde persoon solliciteert niet twee keer op dezelfde functie en krijgt geen tweede kandidaatdossier:
     // een bestaande kandidaat krijgt er alleen een nieuwe sollicitatie bij. De gegevens in het bestaande
@@ -353,9 +362,8 @@ export async function updateApplicationStatus(
   toStatus: ApplicationStatus,
   note?: string
 ): Promise<ServiceResult<null>> {
+  const session = await requireAccess('applications', 'edit') // buiten de try: een redirect mag niet worden opgevangen
   try {
-    const session = await requireAccess('applications', 'edit')
-
     // De huidige status komt uit de database, niet van de client: zo kan een verouderd scherm of een
     // handmatig verstuurde aanroep geen stappen overslaan of een gesloten sollicitatie heropenen.
     const [current] = await db.select({ status: applications.status }).from(applications).where(eq(applications.id, applicationId)).limit(1)
@@ -394,7 +402,15 @@ export async function updateApplicationStatus(
       return { success: false, error: 'Geef een reden op voor het terugzetten van de sollicitatie.' }
     }
 
-    await db.update(applications).set({ status: toStatus, updatedAt: new Date() }).where(eq(applications.id, applicationId))
+    // Alleen bijwerken als de status nog steeds de gecontroleerde is: twee gelijktijdige klikken schrijven niet allebei.
+    const changed = await db
+      .update(applications)
+      .set({ status: toStatus, updatedAt: new Date() })
+      .where(and(eq(applications.id, applicationId), eq(applications.status, current.status)))
+      .returning({ id: applications.id })
+    if (changed.length === 0) {
+      return { success: false, error: 'De status is intussen gewijzigd. Ververs de pagina en probeer opnieuw.' }
+    }
 
     await db.insert(applicationStatusHistory).values({
       applicationId,

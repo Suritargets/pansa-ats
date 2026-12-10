@@ -72,14 +72,17 @@ const publicSelect = {
   posting: vacancyPostings,
 }
 
+/** Vandaag als JJJJ-MM-DD in Suriname (UTC-3); de datum in UTC liep 3 uur voor op de plaatselijke tijd. */
+const todayParamaribo = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Paramaribo' })
+
 // Publiek alleen na expliciet publiceren op /admin/marketing: geen postingrij of published=false = niet zichtbaar.
 // Daarnaast moet de aanvraag open zijn, de publicatiedatum bereikt en de einddatum niet verstreken.
 const visibleCondition = () =>
   and(
     inArray(clientVacancyRequests.status, OPEN_VACANCY_STATUSES),
     eq(vacancyPostings.published, true),
-    or(isNull(vacancyPostings.closingDate), gte(vacancyPostings.closingDate, new Date().toISOString().slice(0, 10))),
-    or(isNull(vacancyPostings.publishFrom), lte(vacancyPostings.publishFrom, new Date().toISOString().slice(0, 10)))
+    or(isNull(vacancyPostings.closingDate), gte(vacancyPostings.closingDate, todayParamaribo())),
+    or(isNull(vacancyPostings.publishFrom), lte(vacancyPostings.publishFrom, todayParamaribo()))
   )
 
 function mapPublic(row: {
@@ -132,7 +135,7 @@ export async function listPublicVacancies(): Promise<PublicVacancy[]> {
 
 export async function getPublicVacancy(id: string): Promise<PublicVacancy | null> {
   // Alleen zichtbare vacatures zijn publiek; een id van een gesloten/afgewezen/niet-gepubliceerde vacature geeft 404.
-  const isUuid = /^[0-9a-f-]{36}$/i.test(id)
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
   if (!isUuid && !/^[a-z0-9-]{1,80}$/.test(id)) return null
   return guarded<PublicVacancy | null>(null, async () => {
     const [row] = await db
