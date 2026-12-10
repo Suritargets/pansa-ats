@@ -14,6 +14,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { CustomQuestionFields } from '@/components/forms/CustomQuestionFields'
+import type { FormQuestion } from '@/lib/form-questions'
 import { submitPublicVacancyRequest } from '@/services/public-intake'
 import type { JobCategory, JobScopeEntry } from '@/types/database'
 import { cn } from '@/lib/utils'
@@ -24,12 +26,14 @@ const selectClasses =
 export function PublicVacancyRequestForm({
   jobCategories,
   scopeCategories,
+  customQuestions = [],
   saved,
   error,
   redirectTo,
 }: {
   jobCategories: JobCategory[]
   scopeCategories: string[]
+  customQuestions?: FormQuestion[]
   saved?: boolean
   error?: boolean
   redirectTo: string
@@ -140,6 +144,8 @@ export function PublicVacancyRequestForm({
         ))}
         <input type="hidden" name="jobScope" value={JSON.stringify(jobScope)} readOnly />
       </div>
+
+      <CustomQuestionFields questions={customQuestions} />
 
       <Button type="submit">Aanvraag versturen</Button>
     </form>

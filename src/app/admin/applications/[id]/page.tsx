@@ -29,6 +29,7 @@ import {
 } from '@/services/queries'
 import { buildDossierIndex, buildPreEmploymentChecklist } from '@/lib/dossier'
 import { AdminShell } from '@/components/admin/AdminShell'
+import { listFormAnswers } from '@/services/form-answers'
 import { ProfileSketch } from '@/components/admin/ProfileSketch'
 import { CandidateAccountPanel } from '@/components/admin/CandidateAccountPanel'
 
@@ -53,6 +54,7 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
     statusHistory,
     allTrainings,
     trainingProgress,
+    extraAnswers,
   ] = await Promise.all([
     listApplicationDocuments(id),
     listInterviews(id),
@@ -67,6 +69,7 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
     listStatusHistory(id),
     listTrainings(),
     listCandidateTrainingProgress(id),
+    listFormAnswers('application', id),
   ])
   // Talen van de klantzone per client (voor het delen-paneel).
   const clientIds = [...new Set([...shareableClients.map((c) => c.id), ...shares.map((s) => s.client.id)])]
@@ -116,6 +119,7 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
             <CandidatePhotoControl candidateId={application.candidate.id} applicationId={application.id} hasPhoto={photoIds.includes(application.candidate.id)} />
           ) : undefined
         }
+        extraAnswers={extraAnswers}
         application={application}
         documents={documents}
         interviews={interviews}

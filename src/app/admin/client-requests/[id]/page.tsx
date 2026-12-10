@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ChevronLeft, ExternalLink } from 'lucide-react'
 import { requireAnyAccess } from '@/lib/access'
+import { listFormAnswers } from '@/services/form-answers'
 import { getVacancyRequestDetail } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { PageHeader } from '@/components/admin/PageHeader'
@@ -20,6 +21,7 @@ export default async function VacancyAdminDetailPage({ params }: { params: Promi
   const session = await requireAnyAccess(['clientzone', 'marketing'], 'read')
   const { id } = await params
   const vacancy = await getVacancyRequestDetail(id)
+  const extraAnswers = vacancy ? await listFormAnswers('vacancy_request', id) : []
   if (!vacancy) notFound()
   const posting = vacancy.posting
   const image = posting?.imagePath ? `/api/vacancy-image/${vacancy.id}` : branchePhoto(vacancy.jobCategory?.branche)
@@ -118,6 +120,9 @@ export default async function VacancyAdminDetailPage({ params }: { params: Promi
               <p><span className="text-muted-foreground">Functie:</span> {vacancy.jobCategory?.name ?? '—'}</p>
               <p><span className="text-muted-foreground">Req# / RFP-ID#:</span> {vacancy.referenceNumber ?? '—'}</p>
               {vacancy.notes && <p className="whitespace-pre-line"><span className="text-muted-foreground">Notities (intern):</span> {vacancy.notes}</p>}
+              {extraAnswers.map((a) => (
+                <p key={a.id} className="whitespace-pre-line"><span className="text-muted-foreground">{a.label}:</span> {a.value}</p>
+              ))}
               {vacancy.jobScope.length > 0 && (
                 <ul className="space-y-1 pt-1">
                   {vacancy.jobScope.map((entry, i) => (

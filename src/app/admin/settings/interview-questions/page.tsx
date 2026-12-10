@@ -2,6 +2,9 @@ import { requireAccess } from '@/lib/access'
 import { listAllInterviewQuestions } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { InterviewQuestionForm } from '@/components/admin/InterviewQuestionForm'
+import { deleteInterviewQuestion, updateInterviewQuestion } from '@/services/interview-questions'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
 import { InterviewQuestionToggle } from '@/components/admin/InterviewQuestionToggle'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -55,6 +58,27 @@ export default async function InterviewQuestionsSettingsPage() {
                   <TableCell className="text-foreground">
                     {q.text}
                     {q.category && <span className="ml-1 text-xs text-muted-foreground">({q.category})</span>}
+                    <details className="mt-1.5">
+                      <summary className="cursor-pointer text-xs text-primary">Bewerken</summary>
+                      <form action={updateInterviewQuestion.bind(null, q.id)} className="mt-2 space-y-2">
+                        <input type="hidden" name="type" value={q.type} />
+                        <Input name="text" defaultValue={q.text} required aria-label="Vraag" />
+                        <Input name="category" defaultValue={q.category ?? ''} placeholder="Categorie (optioneel)" aria-label="Categorie" />
+                        <div className="flex items-center gap-3">
+                          <Input name="stepOrder" type="number" defaultValue={q.stepOrder} className="w-24" aria-label="Volgorde" />
+                          <label className="flex items-center gap-2 text-xs">
+                            <input type="checkbox" name="scored" defaultChecked={q.scored} className="size-4" />
+                            Gescoord
+                          </label>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button type="submit" size="sm">Opslaan</Button>
+                          <Button type="submit" size="sm" variant="ghost" className="text-destructive" formAction={deleteInterviewQuestion.bind(null, q.id)} formNoValidate>
+                            Verwijderen
+                          </Button>
+                        </div>
+                      </form>
+                    </details>
                   </TableCell>
                   <TableCell className="text-muted-foreground">{q.stepOrder}</TableCell>
                   <TableCell>

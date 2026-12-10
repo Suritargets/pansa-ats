@@ -40,3 +40,9 @@ export async function toggleInterviewQuestionActive(id: string, active: boolean)
   await db.update(interviewQuestions).set({ active }).where(eq(interviewQuestions.id, id))
   revalidatePath('/admin/settings/interview-questions')
 }
+
+export async function deleteInterviewQuestion(id: string): Promise<void> {
+  await requireAccess('settings', 'edit')
+  await db.delete(interviewQuestions).where(eq(interviewQuestions.id, id))
+  revalidatePath('/admin/settings/interview-questions')
+}

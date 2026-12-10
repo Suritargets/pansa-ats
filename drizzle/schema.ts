@@ -1170,3 +1170,34 @@ export const staffAccessRules = pgTable('staff_access_rules', {
   createdBy: uuid('created_by').references(() => profiles.id),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
+
+// --- Eigen vragen op de publieke formulieren (beheerbaar via Instellingen → Formulieren) ---
+
+/** form: 'apply' (sollicitatie) | 'staffing' (personeelsaanvraag). fieldType: text | textarea | select | yesno | number | date. */
+export const formQuestions = pgTable('form_questions', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  form: text('form').notNull(),
+  label: text('label').notNull(),
+  helpText: text('help_text'),
+  fieldType: text('field_type').notNull().default('text'),
+  options: jsonb('options').$type<string[]>().notNull().default([]),
+  required: boolean('required').notNull().default(false),
+  active: boolean('active').notNull().default(true),
+  stepOrder: integer('step_order').notNull().default(0),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+/** Antwoord op een eigen vraag. `label` is een kopie, zodat het antwoord leesbaar blijft als de vraag wijzigt of verdwijnt. */
+export const formAnswers = pgTable(
+  'form_answers',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    entityType: text('entity_type').notNull(), // 'application' | 'vacancy_request'
+    entityId: uuid('entity_id').notNull(),
+    questionId: uuid('question_id').references(() => formQuestions.id, { onDelete: 'set null' }),
+    label: text('label').notNull(),
+    value: text('value').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('idx_form_answers_entity').on(table.entityType, table.entityId)]
+)

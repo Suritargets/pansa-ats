@@ -26,6 +26,7 @@ import {
   KeyRound,
   LayoutDashboard,
   Megaphone,
+  FormInput,
   ListChecks,
   Mail,
   MessageCircleQuestion,
@@ -124,6 +125,8 @@ export const ADMIN_NAV: NavGroup[] = [
     items: [
       { label: 'Functiecategorieën', href: '/admin/settings/job-categories', icon: Tags },
       { label: 'Interviewvragen', href: '/admin/settings/interview-questions', icon: MessageCircleQuestion },
+      { label: 'Formulieren', href: '/admin/settings/forms', icon: FormInput },
+      { label: 'Onboarding-stappen', href: '/admin/settings/onboarding-steps', icon: ListChecks },
       { label: 'Gebruikers & rollen', href: '/admin/settings/users', icon: Users },
       { label: 'Audit-log', href: '/admin/settings/audit-log', icon: History },
       { label: 'Systeemstatus', href: '/admin/settings/system', icon: Activity },

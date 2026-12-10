@@ -22,6 +22,8 @@ import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { FALLBACK_POSITIONS } from '@/constants/companies'
 import { COI_AREAS, COI_QUESTIONS, coiFromValues } from '@/constants/coi'
+import { CustomQuestionFields } from '@/components/forms/CustomQuestionFields'
+import type { FormQuestion } from '@/lib/form-questions'
 import { submitApplication, uploadApplicationDocument } from '@/services/applications'
 import { sniffFile } from '@/lib/file-sniff'
 import type { Company, JobCategory } from '@/types/database'
@@ -163,6 +165,8 @@ interface ApplicationFormProps {
   ocrData?: Partial<ApplicationFormValues> | null
   /** De geüploade scan die voor de OCR gebruikt is — voorkomt dat staff hem twee keer moet uploaden. */
   initialScanFile?: File | null
+  /** Eigen vragen uit Instellingen → Formulieren (alleen publiek formulier). */
+  customQuestions?: FormQuestion[]
   /** Voor de bulk-digitaliseren-flow: laat de wachtrij weten dat dit item is opgeslagen. */
   onSaved?: () => void
 }
@@ -250,7 +254,8 @@ async function runUploads(applicationId: string, uploadToken: string, jobs: Pend
   return failed
 }
 
-export function ApplicationForm({ mode, companies, jobCategories, ocrData, initialScanFile, onSaved }: ApplicationFormProps) {
+export function ApplicationForm({ mode, companies, jobCategories, ocrData, initialScanFile, onSaved, customQuestions = [] }: ApplicationFormProps) {
+  const [extraAnswers, setExtraAnswers] = useState<Record<string, string>>({})
   const [status, setStatus] = useState<'idle' | 'submitting' | 'done' | 'partial' | 'error'>('idle')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [cvFile, setCvFile] = useState<File | null>(null)
@@ -326,6 +331,7 @@ export function ApplicationForm({ mode, companies, jobCategories, ocrData, initi
         positionApplied: selectedJobCategory?.name ?? values.jobCategoryId,
         source: mode === 'digitize' ? 'digitized_paper' : 'online_form',
         coverNote: values.coverNote,
+        extraAnswers: mode === 'public' ? extraAnswers : undefined,
         candidate: {
           registrationNumber: values.registrationNumber || undefined,
           policeClearanceDate: values.policeClearanceDate || undefined,
@@ -803,6 +809,14 @@ export function ApplicationForm({ mode, companies, jobCategories, ocrData, initi
           )}
         </div>
       </section>
+      )}
+
+      {isLastStep && mode === 'public' && (
+        <CustomQuestionFields
+          questions={customQuestions}
+          values={extraAnswers}
+          onChange={(id, value) => setExtraAnswers((prev) => ({ ...prev, [id]: value }))}
+        />
       )}
 
       {status === 'error' && errorMessage && (

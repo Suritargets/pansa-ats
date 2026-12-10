@@ -12,6 +12,8 @@
 import { redirect } from 'next/navigation'
 import { and, eq, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
+import { answersFromFormData, listFormQuestions, saveFormAnswers } from '@/services/form-answers'
+import { validateAnswers } from '@/lib/form-questions'
 import { logAuditEvent } from '@/lib/audit'
 import { dispatchWebhookEvent } from '@/lib/webhooks'
 import { clients, clientVacancyRequests, type JobScopeEntry } from '../../drizzle/schema'
@@ -48,7 +50,9 @@ export async function submitPublicVacancyRequest(formData: FormData): Promise<vo
   const jobScope = parseJobScope(formData.get('jobScope'))
   const redirectTo = safeRedirectPath(formData.get('redirectTo'))
 
-  if (!companyName || !contactName || !contactEmail) {
+  const questions = await listFormQuestions('staffing')
+  const answers = answersFromFormData(formData)
+  if (!companyName || !contactName || !contactEmail || validateAnswers(questions, answers)) {
     redirect(`${redirectTo}?error=1`)
   }
 
@@ -73,6 +77,8 @@ export async function submitPublicVacancyRequest(formData: FormData): Promise<vo
     .insert(clientVacancyRequests)
     .values({ clientId: client.id, jobCategoryId, quantity, referenceNumber, notes, jobScope })
     .returning({ id: clientVacancyRequests.id })
+
+  await saveFormAnswers('vacancy_request', request.id, questions, answers)
 
   await logAuditEvent(
     { userId: null, email: contactEmail },

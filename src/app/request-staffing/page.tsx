@@ -4,6 +4,7 @@
  *         Landt in dezelfde inbox als de ingelogde versie (/admin/client-requests).
  */
 
+import { listFormQuestions } from '@/services/form-answers'
 import { listInterviewQuestions, listJobCategories } from '@/services/queries'
 import { RegistrationShell } from '@/components/landing/RegistrationShell'
 import { PublicVacancyRequestForm } from '@/components/client/PublicVacancyRequestForm'
@@ -14,9 +15,10 @@ export default async function RequestStaffingPage({
   searchParams: Promise<{ saved?: string; error?: string }>
 }) {
   const { saved, error } = await searchParams
-  const [jobCategories, workExperienceQuestions] = await Promise.all([
+  const [jobCategories, workExperienceQuestions, customQuestions] = await Promise.all([
     listJobCategories(),
     listInterviewQuestions('work_experience'),
+    listFormQuestions('staffing'),
   ])
   const scopeCategories = [...new Set(workExperienceQuestions.map((q) => q.category ?? q.text))]
 
@@ -31,6 +33,7 @@ export default async function RequestStaffingPage({
         <PublicVacancyRequestForm
           jobCategories={jobCategories}
           scopeCategories={scopeCategories}
+          customQuestions={customQuestions}
           saved={saved === '1'}
           error={error === '1'}
           redirectTo="/request-staffing"

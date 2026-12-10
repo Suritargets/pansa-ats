@@ -11,6 +11,8 @@
 import { revalidatePath } from 'next/cache'
 import { and, desc, eq, notInArray, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
+import { listFormQuestions, saveFormAnswers } from '@/services/form-answers'
+import { validateAnswers } from '@/lib/form-questions'
 import { createUploadToken, verifyUploadToken } from '@/lib/auth'
 import { checkAccess, requireAccess } from '@/lib/access'
 import { uploadDocument } from '@/lib/blob'
@@ -57,6 +59,8 @@ export interface NewApplicationInput {
   positionApplied: string
   source: ApplicationSource
   coverNote?: string
+  /** Antwoorden op eigen formuliervragen, per vraag-id (alleen publiek formulier). */
+  extraAnswers?: Record<string, string>
   candidate: {
     /** Nummer van het papieren registratieformulier — alleen gebruikt bij digitaliseren door staff. */
     registrationNumber?: string
@@ -152,6 +156,11 @@ export async function submitApplication(
   try {
     if (requireStaff) await requireAccess('applications', 'edit')
 
+    const customQuestions = requireStaff ? [] : await listFormQuestions('apply')
+    const extraAnswers = input.extraAnswers ?? {}
+    const answerError = validateAnswers(customQuestions, extraAnswers)
+    if (answerError) return { success: false, error: answerError }
+
     // Dezelfde persoon solliciteert niet twee keer op dezelfde functie en krijgt geen tweede kandidaatdossier:
     // een bestaande kandidaat krijgt er alleen een nieuwe sollicitatie bij. De gegevens in het bestaande
     // dossier worden niet overschreven (een anonieme aanvrager mag andermans dossier niet wijzigen).
@@ -245,6 +254,7 @@ export async function submitApplication(
       .returning({ id: applications.id })
 
     await db.insert(applicationStatusHistory).values({ applicationId: application.id, fromStatus: null, toStatus: 'new' })
+    await saveFormAnswers('application', application.id, customQuestions, extraAnswers)
 
     if (requireStaff) revalidatePath('/admin/applications')
 

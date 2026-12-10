@@ -99,6 +99,7 @@ export function ProfileSketch({
   trainingPanel,
   photoSrc,
   photoControl,
+  extraAnswers,
 }: {
   application: ApplicationWithCandidate
   documents: ApplicationDocument[]
@@ -121,6 +122,8 @@ export function ProfileSketch({
   /** Pasfoto (alleen meegegeven voor admin-niveau). */
   photoSrc?: string | null
   photoControl?: React.ReactNode
+  /** Antwoorden op eigen formuliervragen (Instellingen → Formulieren). */
+  extraAnswers?: { id: string; label: string; value: string }[]
 }) {
   const { candidate } = application
   const fullName = `${candidate.firstName} ${candidate.lastName}`
@@ -372,6 +375,18 @@ export function ProfileSketch({
                         <li key={line}>{line}</li>
                       ))}
                     </ul>
+                  </Section>
+                )}
+                {extraAnswers && extraAnswers.length > 0 && (
+                  <Section title="Aanvullende vragen">
+                    <dl className="space-y-1.5 text-sm">
+                      {extraAnswers.map((a) => (
+                        <div key={a.id}>
+                          <dt className="text-xs text-muted-foreground">{a.label}</dt>
+                          <dd className="whitespace-pre-line text-foreground">{a.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
                   </Section>
                 )}
                 {application.coverNote && (
