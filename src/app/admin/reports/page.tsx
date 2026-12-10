@@ -7,8 +7,10 @@
  *         uiteindelijk geplaatst werd.
  */
 
-import { BarChart3, Download, Handshake, TrendingUp, UserPlus, Users } from 'lucide-react'
-import { requireAccess } from '@/lib/access'
+import Link from 'next/link'
+import { BarChart3, Download, Eye, Handshake, TrendingUp, UserPlus, Users } from 'lucide-react'
+import { getAccessMap, requireAccess } from '@/lib/access'
+import { atLeast } from '@/lib/access-areas'
 import { getReportingStats, getReportsOverview } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { BarChart, DonutChart } from '@/components/admin/charts'
@@ -34,6 +36,14 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     getReportingStats(),
   ])
   const { kpis } = overview
+  // Het oogicoon opent de sollicitatielijst voor die fase; daarvoor is leesrecht op sollicitaties nodig.
+  const canOpenApplications = atLeast((await getAccessMap(session)).applications, 'read')
+  const StageLink = ({ status, label }: { status: string; label: string }) =>
+    canOpenApplications ? (
+      <Button variant="ghost" size="icon-sm" title={`Sollicitaties in fase ${label}`} nativeButton={false} render={<Link href={`/admin/applications?status=${status}`} aria-label={`Sollicitaties in fase ${label} bekijken`} />}>
+        <Eye className="size-4" />
+      </Button>
+    ) : null
 
   const maxReached = Math.max(1, ...funnel.map((f) => f.reached))
   const totalPlacements = overview.placementsPerMonth.reduce((a, b) => a + b, 0)
@@ -129,9 +139,10 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                 <div key={stage.status} className="space-y-1">
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-foreground">{stage.label}</span>
-                    <span className="text-muted-foreground">
+                    <span className="inline-flex items-center gap-1 text-muted-foreground">
                       {stage.reached}
                       {i > 0 && <span className="ml-1.5 text-xs">({conversion}% van vorige fase)</span>}
+                      <StageLink status={stage.status} label={stage.label} />
                     </span>
                   </div>
                   <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
@@ -156,9 +167,10 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
               .map((stage) => (
                 <div key={stage.status} className="flex items-center justify-between rounded-lg border border-border bg-card px-3 py-2 text-sm">
                   <span className="text-foreground">{stage.label}</span>
-                  <span className="text-muted-foreground">
+                  <span className="inline-flex items-center gap-1 text-muted-foreground">
                     <span className="font-medium text-foreground">{stage.avgDays.toFixed(1)}</span> dagen
                     <span className="ml-1.5 text-xs">(n={stage.sampleSize})</span>
+                    <StageLink status={stage.status} label={stage.label} />
                   </span>
                 </div>
               ))}
