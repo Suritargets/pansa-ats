@@ -10,7 +10,9 @@ import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { requireAccess } from '@/lib/access'
 import { logAuditEvent } from '@/lib/audit'
+import { redirect } from 'next/navigation'
 import { applications, candidateTrainingProgress, trainings, type TrainingProgressStatus } from '../../drizzle/schema'
+import type { ServiceResult } from '@/lib/service-result'
 
 export async function createTraining(formData: FormData): Promise<void> {
   await requireAccess('trainings', 'edit')
@@ -64,4 +66,67 @@ export async function setCandidateTrainingProgress(
   revalidatePath(`/admin/applications/${applicationId}`)
   revalidatePath('/admin/trainings')
   return {}
+}
+
+const clean = (fd: FormData, key: string, max: number) => String(fd.get(key) ?? '').trim().slice(0, max)
+
+function parseHours(fd: FormData): { ok: true; value: string | null } | { ok: false } {
+  const raw = clean(fd, 'durationHours', 10).replace(',', '.')
+  if (!raw) return { ok: true, value: null }
+  return /^\d{1,4}(\.\d{1,2})?$/.test(raw) ? { ok: true, value: raw } : { ok: false }
+}
+
+/** Snel wijzigen vanuit de catalogus: titel, standaard en duur. */
+export async function quickUpdateTraining(id: string, fd: FormData): Promise<ServiceResult<null>> {
+  await requireAccess('trainings', 'edit')
+  const title = clean(fd, 'title', 200)
+  if (!title) return { success: false, error: 'Vul een titel in.' }
+  const hours = parseHours(fd)
+  if (!hours.ok) return { success: false, error: 'Duur is ongeldig (bijvoorbeeld 8 of 7.5).' }
+  try {
+    await db.update(trainings).set({ title, standard: clean(fd, 'standard', 100) || null, durationHours: hours.value }).where(eq(trainings.id, id))
+    revalidatePath('/admin/trainings')
+    revalidatePath(`/admin/trainings/${id}`)
+    return { success: true, data: null }
+  } catch (error) {
+    console.error('[trainings.quick]', error)
+    return { success: false, error: 'Opslaan is niet gelukt.' }
+  }
+}
+
+/** Volledig wijzigen op de detailpagina (incl. omschrijving). */
+export async function updateTraining(id: string, fd: FormData): Promise<ServiceResult<null>> {
+  await requireAccess('trainings', 'edit')
+  const title = clean(fd, 'title', 200)
+  if (!title) return { success: false, error: 'Vul een titel in.' }
+  const hours = parseHours(fd)
+  if (!hours.ok) return { success: false, error: 'Duur is ongeldig (bijvoorbeeld 8 of 7.5).' }
+  try {
+    await db
+      .update(trainings)
+      .set({ title, standard: clean(fd, 'standard', 100) || null, durationHours: hours.value, description: clean(fd, 'description', 4000) || null })
+      .where(eq(trainings.id, id))
+    revalidatePath('/admin/trainings')
+    revalidatePath(`/admin/trainings/${id}`)
+    return { success: true, data: null }
+  } catch (error) {
+    console.error('[trainings.update]', error)
+    return { success: false, error: 'Opslaan is niet gelukt.' }
+  }
+}
+
+/** Verwijderen kan alleen als er geen voortgang aan hangt; anders blijft de historie van kandidaten intact. */
+export async function deleteTraining(id: string): Promise<ServiceResult<null>> {
+  const session = await requireAccess('trainings', 'edit')
+  const [used] = await db.select({ id: candidateTrainingProgress.id }).from(candidateTrainingProgress).where(eq(candidateTrainingProgress.trainingId, id)).limit(1)
+  if (used) return { success: false, error: 'Deze training heeft voortgang van kandidaten en kan niet verwijderd worden.' }
+  try {
+    await db.delete(trainings).where(eq(trainings.id, id))
+  } catch (error) {
+    console.error('[trainings.delete]', error)
+    return { success: false, error: 'Verwijderen is niet gelukt.' }
+  }
+  await logAuditEvent(session, 'training_deleted', { entityType: 'training', entityId: id })
+  revalidatePath('/admin/trainings')
+  redirect('/admin/trainings')
 }

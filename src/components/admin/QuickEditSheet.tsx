@@ -8,7 +8,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { Zap } from 'lucide-react'
+import { Pencil, Zap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 
@@ -16,12 +16,15 @@ export function QuickEditSheet({
   label,
   title,
   description,
+  icon = 'zap',
   children,
 }: {
   /** Toegankelijke naam van de knop, bv. "Pansa snel bewerken". */
   label: string
   title: string
   description?: string
+  /** 'zap' = snel bewerken (standaard), 'pencil' = volledig bewerken in een breder paneel. */
+  icon?: 'zap' | 'pencil'
   children: (close: () => void) => ReactNode
 }) {
   const router = useRouter()
@@ -34,11 +37,11 @@ export function QuickEditSheet({
 
   return (
     <>
-      <Button type="button" variant="ghost" size="icon-sm" aria-label={label} title="Snel bewerken" onClick={(e) => { e.stopPropagation(); setOpen(true) }}>
-        <Zap className="size-4" />
+      <Button type="button" variant="ghost" size="icon-sm" aria-label={label} title={icon === 'pencil' ? 'Volledig bewerken' : 'Snel bewerken'} onClick={(e) => { e.stopPropagation(); setOpen(true) }}>
+        {icon === 'pencil' ? <Pencil className="size-4" /> : <Zap className="size-4" />}
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="right" className="sm:max-w-md">
+        <SheetContent side="right" className={icon === 'pencil' ? 'sm:max-w-lg' : 'sm:max-w-md'}>
           <SheetHeader>
             <SheetTitle>{title}</SheetTitle>
             {description && <SheetDescription>{description}</SheetDescription>}

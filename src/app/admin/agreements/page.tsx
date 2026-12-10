@@ -5,8 +5,11 @@
  */
 
 import Link from 'next/link'
-import { Plus } from 'lucide-react'
-import { requireAccess } from '@/lib/access'
+import { Eye, Pencil, Plus } from 'lucide-react'
+import { getAccessMap, requireAccess } from '@/lib/access'
+import { atLeast } from '@/lib/access-areas'
+import { Button } from '@/components/ui/button'
+import { QuickAgreementEdit } from '@/components/admin/QuickWorkForms'
 import { listClients, listServiceAgreements } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { PageHeader } from '@/components/admin/PageHeader'
@@ -21,6 +24,7 @@ const FILTERS: (AgreementState | 'all')[] = ['all', 'notice', 'expired', 'runnin
 export default async function AgreementsPage({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
   const session = await requireAccess('agreements', 'read')
   const { state } = await searchParams
+  const canEdit = atLeast((await getAccessMap(session)).agreements, 'edit')
   const [agreements, clients] = await Promise.all([listServiceAgreements(), listClients()])
 
   const rows = agreements.map((a) => ({ ...a, state: agreementState(a), periodEnd: currentPeriodEnd(a), deadline: noticeDeadline(a) }))
@@ -74,6 +78,7 @@ export default async function AgreementsPage({ searchParams }: { searchParams: P
                 <TableHead>Einde periode</TableHead>
                 <TableHead>Opzeggen vóór</TableHead>
                 <TableHead>Staat</TableHead>
+                <TableHead className="text-right">Acties</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -104,6 +109,19 @@ export default async function AgreementsPage({ searchParams }: { searchParams: P
                   <TableCell>{a.deadline ? formatDate(a.deadline) : '—'}</TableCell>
                   <TableCell>
                     <AgreementStateBadge state={a.state} />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <span className="inline-flex gap-1">
+                      {canEdit && <QuickAgreementEdit agreement={a} />}
+                      <Button variant="ghost" size="icon-sm" title="Details" nativeButton={false} render={<Link href={`/admin/agreements/${a.id}`} aria-label={`${a.title} bekijken`} />}>
+                        <Eye className="size-4" />
+                      </Button>
+                      {canEdit && (
+                        <Button variant="ghost" size="icon-sm" title="Volledig bewerken" nativeButton={false} render={<Link href={`/admin/agreements/${a.id}#bewerken`} aria-label={`${a.title} bewerken`} />}>
+                          <Pencil className="size-4" />
+                        </Button>
+                      )}
+                    </span>
                   </TableCell>
                 </TableRow>
               ))}

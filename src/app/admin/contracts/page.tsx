@@ -8,7 +8,11 @@
  */
 
 import Link from 'next/link'
-import { requireAccess } from '@/lib/access'
+import { Eye } from 'lucide-react'
+import { getAccessMap, requireAccess } from '@/lib/access'
+import { atLeast } from '@/lib/access-areas'
+import { Button } from '@/components/ui/button'
+import { ContractEditSheet, QuickContractEdit } from '@/components/admin/QuickWorkForms'
 import { listContractsForMonitoring } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { PageHeader } from '@/components/admin/PageHeader'
@@ -46,6 +50,7 @@ const LEVEL_VARIANT: Record<ExpiryLevel, 'destructive' | 'secondary' | 'outline'
 export default async function ContractsMonitorPage() {
   const session = await requireAccess('contracts', 'read')
   const rows = await listContractsForMonitoring()
+  const canEdit = atLeast((await getAccessMap(session)).contracts, 'edit')
 
   // Contracten zonder einddatum (bv. vast) onderaan; verder oplopend op einddatum.
   const sorted = [...rows].sort((a, b) => {
@@ -86,12 +91,13 @@ export default async function ContractsMonitorPage() {
               <TableHead>Einde contract</TableHead>
               <TableHead>Badge</TableHead>
               <TableHead>Proeftijd</TableHead>
+              <TableHead className="text-right">Acties</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {sorted.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="py-6 text-center text-muted-foreground">
+                <TableCell colSpan={7} className="py-6 text-center text-muted-foreground">
                   Geen lopende contracten. Leg een contractstadium vast op het tabblad Contract van een sollicitatie.
                 </TableCell>
               </TableRow>
@@ -143,6 +149,15 @@ export default async function ContractsMonitorPage() {
                         ))}
                       </div>
                     )}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <span className="inline-flex gap-1">
+                      {canEdit && <QuickContractEdit contract={contract} applicationId={application.id} name={`${application.candidate.firstName} ${application.candidate.lastName}`} />}
+                      <Button variant="ghost" size="icon-sm" title="Details" nativeButton={false} render={<Link href={`/admin/applications/${application.id}`} aria-label={`${application.candidate.firstName} ${application.candidate.lastName} bekijken`} />}>
+                        <Eye className="size-4" />
+                      </Button>
+                      {canEdit && <ContractEditSheet contract={contract} applicationId={application.id} name={`${application.candidate.firstName} ${application.candidate.lastName}`} />}
+                    </span>
                   </TableCell>
                 </TableRow>
               )

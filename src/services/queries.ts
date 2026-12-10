@@ -713,6 +713,36 @@ export async function listTrainings() {
   return guarded<typeof trainings.$inferSelect[]>([], () => db.select().from(trainings).orderBy(trainings.title))
 }
 
+export async function getTraining(id: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null
+  return guarded<typeof trainings.$inferSelect | null>(null, async () => {
+    const [row] = await db.select().from(trainings).where(eq(trainings.id, id))
+    return row ?? null
+  })
+}
+
+export async function listProgressForTraining(trainingId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(trainingId)) return []
+  return guarded<
+    { id: string; applicationId: string; status: typeof candidateTrainingProgress.$inferSelect.status; score: string | null; firstName: string; lastName: string }[]
+  >([], () =>
+    db
+      .select({
+        id: candidateTrainingProgress.id,
+        applicationId: candidateTrainingProgress.applicationId,
+        status: candidateTrainingProgress.status,
+        score: candidateTrainingProgress.score,
+        firstName: candidates.firstName,
+        lastName: candidates.lastName,
+      })
+      .from(candidateTrainingProgress)
+      .innerJoin(applications, eq(candidateTrainingProgress.applicationId, applications.id))
+      .innerJoin(candidates, eq(applications.candidateId, candidates.id))
+      .where(eq(candidateTrainingProgress.trainingId, trainingId))
+      .orderBy(candidates.lastName)
+  )
+}
+
 export async function listCandidateTrainingProgress(applicationId: string) {
   return guarded<(typeof candidateTrainingProgress.$inferSelect & { training: typeof trainings.$inferSelect })[]>(
     [],

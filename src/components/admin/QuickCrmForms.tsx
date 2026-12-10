@@ -16,10 +16,10 @@ import { StatusActions } from '@/components/admin/StatusActions'
 import { APPLICATION_STATUS_LABELS, type ApplicationStatus, type Client, type Supplier } from '@/types/database'
 import type { ServiceResult } from '@/lib/service-result'
 
-const selectClasses =
+export const selectClasses =
   'h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
 
-function useQuickSubmit(run: (formData: FormData) => Promise<ServiceResult<null>>, onDone: () => void) {
+export function useQuickSubmit(run: (formData: FormData) => Promise<ServiceResult<null>>, onDone: () => void) {
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
   function submit(formData: FormData) {
@@ -33,7 +33,7 @@ function useQuickSubmit(run: (formData: FormData) => Promise<ServiceResult<null>
   return { error, isPending, submit }
 }
 
-function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
+export function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id}>{label}</Label>
@@ -42,7 +42,7 @@ function Field({ id, label, children }: { id: string; label: string; children: R
   )
 }
 
-function Footer({ isPending, error, onCancel }: { isPending: boolean; error: string | null; onCancel: () => void }) {
+export function Footer({ isPending, error, onCancel }: { isPending: boolean; error: string | null; onCancel: () => void }) {
   return (
     <>
       {error && (

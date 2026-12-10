@@ -11,7 +11,8 @@ import { revalidatePath } from 'next/cache'
 import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { requireAccess } from '@/lib/access'
-import { employmentContracts, type ContractStage, type ContractStatus } from '../../drizzle/schema'
+import { employmentContracts, contractStageEnum, contractStatusEnum, type ContractStage, type ContractStatus } from '../../drizzle/schema'
+import type { ServiceResult } from '@/lib/service-result'
 
 export interface ContractInput {
   stage: ContractStage
@@ -79,4 +80,72 @@ export async function updateProbationNotes(
     .where(eq(employmentContracts.id, contractId))
 
   revalidatePath(`/admin/applications/${applicationId}`)
+}
+
+const text = (fd: FormData, key: string, max = 200) => String(fd.get(key) ?? '').trim().slice(0, max) || null
+const isoDate = (fd: FormData, key: string): string | null | 'invalid' => {
+  const v = String(fd.get(key) ?? '').trim()
+  if (!v) return null
+  return /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : 'invalid'
+}
+
+/** Snel wijzigen vanuit het overzicht: status, einddatum en badge. Geen redirect. */
+export async function quickUpdateContract(contractId: string, applicationId: string, fd: FormData): Promise<ServiceResult<null>> {
+  await requireAccess('contracts', 'edit')
+  const status = String(fd.get('status') ?? '') as ContractStatus
+  if (!contractStatusEnum.enumValues.includes(status)) return { success: false, error: 'Kies een geldige status.' }
+  const endDate = isoDate(fd, 'endDate')
+  const badgeExpiryDate = isoDate(fd, 'badgeExpiryDate')
+  if (endDate === 'invalid' || badgeExpiryDate === 'invalid') return { success: false, error: 'Een datum is ongeldig.' }
+  try {
+    await db
+      .update(employmentContracts)
+      .set({ status, endDate, badgeExpiryDate, badgeNumber: text(fd, 'badgeNumber', 50) })
+      .where(eq(employmentContracts.id, contractId))
+    revalidatePath('/admin/contracts')
+    revalidatePath(`/admin/applications/${applicationId}`)
+    return { success: true, data: null }
+  } catch (error) {
+    console.error('[contracts.quick]', error)
+    return { success: false, error: 'Opslaan is niet gelukt.' }
+  }
+}
+
+/** Alle velden van een contractstadium wijzigen (bankgegevens en proeftijdnotities blijven ongemoeid). */
+export async function updateContract(contractId: string, applicationId: string, fd: FormData): Promise<ServiceResult<null>> {
+  await requireAccess('contracts', 'edit')
+  const stage = String(fd.get('stage') ?? '') as ContractStage
+  const status = String(fd.get('status') ?? '') as ContractStatus
+  if (!contractStageEnum.enumValues.includes(stage)) return { success: false, error: 'Kies een geldig stadium.' }
+  if (!contractStatusEnum.enumValues.includes(status)) return { success: false, error: 'Kies een geldige status.' }
+  const startDate = isoDate(fd, 'startDate')
+  const endDate = isoDate(fd, 'endDate')
+  const badgeExpiryDate = isoDate(fd, 'badgeExpiryDate')
+  if (startDate === 'invalid' || endDate === 'invalid' || badgeExpiryDate === 'invalid') return { success: false, error: 'Een datum is ongeldig.' }
+  if (startDate && endDate && endDate < startDate) return { success: false, error: 'De einddatum ligt vóór de startdatum.' }
+  const wageRaw = String(fd.get('hourlyWage') ?? '').trim().replace(',', '.')
+  if (wageRaw && !/^\d+(\.\d{1,2})?$/.test(wageRaw)) return { success: false, error: 'Uurloon is ongeldig (bijvoorbeeld 12.50).' }
+  try {
+    await db
+      .update(employmentContracts)
+      .set({
+        stage,
+        status,
+        startDate,
+        endDate,
+        badgeExpiryDate,
+        hourlyWage: wageRaw || null,
+        badgeNumber: text(fd, 'badgeNumber', 50),
+        department: text(fd, 'department'),
+        jobLevel: text(fd, 'jobLevel'),
+        projectLocation: text(fd, 'projectLocation'),
+      })
+      .where(eq(employmentContracts.id, contractId))
+    revalidatePath('/admin/contracts')
+    revalidatePath(`/admin/applications/${applicationId}`)
+    return { success: true, data: null }
+  } catch (error) {
+    console.error('[contracts.update]', error)
+    return { success: false, error: 'Opslaan is niet gelukt.' }
+  }
 }

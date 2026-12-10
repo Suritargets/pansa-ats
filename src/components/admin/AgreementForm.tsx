@@ -30,7 +30,7 @@ export function AgreementForm({
   const action = agreement ? updateAgreement.bind(null, agreement.id) : createAgreement.bind(null, clientId)
 
   return (
-    <form action={action} className="max-w-xl space-y-4">
+    <form id="bewerken" action={action} className="max-w-xl scroll-mt-20 space-y-4">
       {saved && (
         <Alert>
           <AlertDescription>Opgeslagen.</AlertDescription>

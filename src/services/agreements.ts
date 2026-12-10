@@ -13,6 +13,7 @@ import { db } from '@/lib/db'
 import { requireAccess } from '@/lib/access'
 import { logAuditEvent } from '@/lib/audit'
 import { parseDate } from '@/lib/import-fields'
+import type { ServiceResult } from '@/lib/service-result'
 import { agreementKindEnum, agreementStatusEnum, serviceAgreements, type AgreementKind, type AgreementStatus } from '../../drizzle/schema'
 
 const str = (fd: FormData, key: string) => String(fd.get(key) ?? '').trim()
@@ -89,4 +90,30 @@ export async function deleteAgreement(id: string): Promise<void> {
   await logAuditEvent(session, 'agreement_deleted', { entityType: 'service_agreement', entityId: id })
   revalidatePath('/admin/agreements')
   redirect('/admin/agreements')
+}
+
+/** Snel wijzigen vanuit het overzicht: status, einddatum, opzegtermijn en automatisch verlengen. Geen redirect. */
+export async function quickUpdateAgreement(id: string, fd: FormData): Promise<ServiceResult<null>> {
+  const session = await requireAccess('agreements', 'edit')
+  const status = str(fd, 'status') as AgreementStatus
+  if (!agreementStatusEnum.enumValues.includes(status)) return { success: false, error: 'Kies een status.' }
+  const endRaw = str(fd, 'endDate')
+  const endDate = endRaw ? parseDate(endRaw) : null
+  if (endRaw && !endDate) return { success: false, error: 'Einddatum is ongeldig.' }
+  try {
+    const [current] = await db.select({ startDate: serviceAgreements.startDate }).from(serviceAgreements).where(eq(serviceAgreements.id, id))
+    if (!current) return { success: false, error: 'Overeenkomst niet gevonden.' }
+    if (endDate && current.startDate && endDate < current.startDate) return { success: false, error: 'De einddatum ligt vóór de startdatum.' }
+    await db
+      .update(serviceAgreements)
+      .set({ status, endDate, noticeDays: intIn(fd, 'noticeDays', 30, 0, 365), autoRenew: fd.get('autoRenew') === 'on', updatedAt: new Date() })
+      .where(eq(serviceAgreements.id, id))
+    await logAuditEvent(session, 'agreement_updated', { entityType: 'service_agreement', entityId: id })
+    revalidatePath('/admin/agreements')
+    revalidatePath(`/admin/agreements/${id}`)
+    return { success: true, data: null }
+  } catch (error) {
+    console.error('[agreements.quick]', error)
+    return { success: false, error: 'Opslaan is niet gelukt.' }
+  }
 }
