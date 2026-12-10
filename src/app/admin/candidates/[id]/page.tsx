@@ -10,7 +10,8 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowRight, ExternalLink, FileText, Plus } from 'lucide-react'
-import { requireAccess } from '@/lib/access'
+import { getAccessMap, requireAccess } from '@/lib/access'
+import { atLeast } from '@/lib/access-areas'
 import { getCandidateById, listApplicationsForCandidate, listDocumentsForCandidate } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { Avatar } from '@/components/admin/Avatar'
@@ -34,8 +35,16 @@ function ageFromIso(iso: string | null): string | undefined {
   return `${age} jaar`
 }
 
-export default async function CandidateProfilePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function CandidateProfilePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ bewerken?: string }>
+}) {
   const session = await requireAccess('candidates', 'read')
+  const { bewerken } = await searchParams
+  const canOpenDocuments = atLeast((await getAccessMap(session)).applications, 'read') // documenten openen vereist toegang tot Sollicitaties
   const { id } = await params
   const candidate = await getCandidateById(id)
   if (!candidate) notFound()
@@ -53,7 +62,7 @@ export default async function CandidateProfilePage({ params }: { params: Promise
           <p className="mt-0.5 text-sm text-muted-foreground">Volledig overzicht van kandidaat</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <CandidateEditButton candidate={candidate} />
+          <CandidateEditButton candidate={candidate} defaultOpen={bewerken === '1' && atLeast((await getAccessMap(session)).candidates, 'edit')} />
           {latest ? (
             <Button nativeButton={false} render={<Link href={`/admin/applications/${latest.id}`} />}>
               Naar sollicitatie
@@ -248,10 +257,12 @@ export default async function CandidateProfilePage({ params }: { params: Promise
                           </p>
                         </div>
                       </div>
-                      <Button variant="outline" size="sm" nativeButton={false} render={<a href={`/api/documents/${doc.id}`} target="_blank" rel="noreferrer" />}>
-                        <ExternalLink className="size-3.5" />
-                        Bekijken
-                      </Button>
+                      {canOpenDocuments && (
+                        <Button variant="outline" size="sm" nativeButton={false} render={<a href={`/api/documents/${doc.id}`} target="_blank" rel="noreferrer" />}>
+                          <ExternalLink className="size-3.5" />
+                          Bekijken
+                        </Button>
+                      )}
                     </li>
                   ))}
                 </ul>

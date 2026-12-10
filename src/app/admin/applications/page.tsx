@@ -8,7 +8,8 @@ import Link from 'next/link'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/admin/PageHeader'
-import { requireAccess } from '@/lib/access'
+import { getAccessMap, requireAccess } from '@/lib/access'
+import { atLeast } from '@/lib/access-areas'
 import { listApplications, listCandidatePhotoIds } from '@/services/queries'
 import { PHOTO_ROLES } from '@/lib/roles'
 import { AdminShell } from '@/components/admin/AdminShell'
@@ -24,6 +25,7 @@ export default async function ApplicationsPage({
 }) {
   const session = await requireAccess('applications', 'read')
   const { status, search } = await searchParams
+  const access = await getAccessMap(session)
   const applications = await listApplications(status as ApplicationStatus | undefined, search)
   const photoIds = (PHOTO_ROLES as readonly string[]).includes(session.role) ? await listCandidatePhotoIds() : []
 
@@ -37,7 +39,7 @@ export default async function ApplicationsPage({
           Nieuwe sollicitatie
         </Button>
       </PageHeader>
-      <ApplicationsTable applications={applications} photoIds={photoIds} />
+      <ApplicationsTable applications={applications} photoIds={photoIds} canEdit={atLeast(access.applications, 'edit')} canEditCandidates={atLeast(access.candidates, 'edit')} />
     </AdminShell>
   )
 }

@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Eye, Pencil } from 'lucide-react'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Button } from '@/components/ui/button'
+import { QuickClientEdit } from '@/components/admin/QuickCrmForms'
 import { cn } from '@/lib/utils'
 import type { Client } from '@/types/database'
 
@@ -17,7 +18,7 @@ const STATUS_CLASSES: Record<Client['status'], string> = {
   inactive: 'bg-muted text-muted-foreground',
 }
 
-export function ClientsTable({ clients }: { clients: Client[] }) {
+export function ClientsTable({ clients, canEdit = false }: { clients: Client[]; canEdit?: boolean }) {
   return (
     <div className="overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-foreground/8">
       <Table>
@@ -61,12 +62,17 @@ export function ClientsTable({ clients }: { clients: Client[] }) {
               </TableCell>
               <TableCell className="text-right">
                 <span className="inline-flex gap-1">
-                  <Button variant="ghost" size="icon-sm" nativeButton={false} render={<Link href={`/admin/clients/${client.id}`} aria-label={`${client.name} bekijken`} />}>
+                  {canEdit && (
+                    <QuickClientEdit client={client} />
+                  )}
+                  <Button variant="ghost" size="icon-sm" title="Details" nativeButton={false} render={<Link href={`/admin/clients/${client.id}`} aria-label={`${client.name} bekijken`} />}>
                     <Eye className="size-4" />
                   </Button>
-                  <Button variant="ghost" size="icon-sm" nativeButton={false} render={<Link href={`/admin/clients/${client.id}`} aria-label={`${client.name} bewerken`} />}>
-                    <Pencil className="size-4" />
-                  </Button>
+                  {canEdit && (
+                    <Button variant="ghost" size="icon-sm" title="Volledig bewerken" nativeButton={false} render={<Link href={`/admin/clients/${client.id}#bewerken`} aria-label={`${client.name} bewerken`} />}>
+                      <Pencil className="size-4" />
+                    </Button>
+                  )}
                 </span>
               </TableCell>
             </TableRow>

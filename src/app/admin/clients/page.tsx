@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { Plus } from 'lucide-react'
 import { PageHeader } from '@/components/admin/PageHeader'
-import { requireAccess } from '@/lib/access'
+import { getAccessMap, requireAccess } from '@/lib/access'
+import { atLeast } from '@/lib/access-areas'
 import { listClients } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { ClientsTable } from '@/components/admin/ClientsTable'
@@ -22,7 +23,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
           Nieuwe client
         </Button>
       </PageHeader>
-      <ClientsTable clients={clients} />
+      <ClientsTable clients={clients} canEdit={atLeast((await getAccessMap(session)).clients, 'edit')} />
     </AdminShell>
   )
 }

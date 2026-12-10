@@ -5,15 +5,28 @@
  */
 
 import Link from 'next/link'
-import { Eye, FileText } from 'lucide-react'
+import { Eye, FileText, Pencil } from 'lucide-react'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Button } from '@/components/ui/button'
 import { StatusBadge } from '@/components/admin/StatusBadge'
 import { Avatar } from '@/components/admin/Avatar'
+import { QuickStatusEdit } from '@/components/admin/QuickCrmForms'
 import { formatDate } from '@/lib/utils'
 import type { ApplicationWithCandidate } from '@/types/database'
 
-export function ApplicationsTable({ applications, photoIds = [] }: { applications: ApplicationWithCandidate[]; photoIds?: string[] }) {
+export function ApplicationsTable({
+  applications,
+  photoIds = [],
+  canEdit = false,
+  canEditCandidates = false,
+}: {
+  applications: ApplicationWithCandidate[]
+  photoIds?: string[]
+  /** Mag de status wijzigen (Sollicitaties: bewerken). */
+  canEdit?: boolean
+  /** Mag de kandidaatgegevens bewerken (Kandidaten: bewerken). */
+  canEditCandidates?: boolean
+}) {
   return (
     <div className="overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-foreground/8">
       <Table>
@@ -62,9 +75,15 @@ export function ApplicationsTable({ applications, photoIds = [] }: { application
                 <TableCell className="text-muted-foreground">{formatDate(app.createdAt)}</TableCell>
                 <TableCell className="text-right">
                   <span className="inline-flex gap-1">
-                    <Button variant="ghost" size="icon-sm" nativeButton={false} render={<Link href={`/admin/applications/${app.id}`} aria-label={`${name} bekijken`} />}>
+                    {canEdit && <QuickStatusEdit applicationId={app.id} name={name} status={app.status} />}
+                    <Button variant="ghost" size="icon-sm" title="Details" nativeButton={false} render={<Link href={`/admin/applications/${app.id}`} aria-label={`${name} bekijken`} />}>
                       <Eye className="size-4" />
                     </Button>
+                    {canEditCandidates && (
+                      <Button variant="ghost" size="icon-sm" title="Kandidaatgegevens bewerken" nativeButton={false} render={<Link href={`/admin/candidates/${app.candidate.id}?bewerken=1`} aria-label={`${name} bewerken`} />}>
+                        <Pencil className="size-4" />
+                      </Button>
+                    )}
                     <Button variant="ghost" size="icon-sm" nativeButton={false} render={<Link href={`/admin/applications/${app.id}/cv`} target="_blank" aria-label={`CV van ${name}`} />}>
                       <FileText className="size-4" />
                     </Button>

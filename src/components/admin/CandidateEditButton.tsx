@@ -13,9 +13,9 @@ import { Button } from '@/components/ui/button'
 import { CandidateDetailSheet } from '@/components/admin/CandidateDetailSheet'
 import type { Candidate } from '@/types/database'
 
-export function CandidateEditButton({ candidate }: { candidate: Candidate }) {
+export function CandidateEditButton({ candidate, defaultOpen = false }: { candidate: Candidate; defaultOpen?: boolean }) {
   const router = useRouter()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(defaultOpen)
 
   return (
     <>

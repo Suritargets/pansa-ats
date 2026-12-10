@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { requireAccess } from '@/lib/access'
+import { getAccessMap, requireAccess } from '@/lib/access'
+import { atLeast } from '@/lib/access-areas'
 import { listSuppliers } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { SuppliersTable } from '@/components/admin/SuppliersTable'
@@ -20,7 +21,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
           <Button nativeButton={false} render={<Link href="/admin/suppliers/new" />}>Nieuwe leverancier</Button>
         </div>
       </div>
-      <SuppliersTable suppliers={suppliers} />
+      <SuppliersTable suppliers={suppliers} canEdit={atLeast((await getAccessMap(session)).suppliers, 'edit')} />
     </AdminShell>
   )
 }

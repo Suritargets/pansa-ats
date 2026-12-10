@@ -14,7 +14,7 @@ export function SupplierForm({ supplier, saved }: { supplier?: Supplier; saved?:
   const action = supplier ? updateSupplier.bind(null, supplier.id) : createSupplier
 
   return (
-    <form action={action} className="max-w-xl space-y-4">
+    <form id="bewerken" action={action} className="max-w-xl scroll-mt-24 space-y-4">
       {saved && (
         <Alert>
           <AlertDescription>Opgeslagen.</AlertDescription>

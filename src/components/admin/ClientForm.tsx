@@ -14,7 +14,7 @@ export function ClientForm({ client, saved }: { client?: Client; saved?: boolean
   const action = client ? updateClient.bind(null, client.id) : createClient
 
   return (
-    <form action={action} className="max-w-xl space-y-4">
+    <form id="bewerken" action={action} className="max-w-xl scroll-mt-24 space-y-4">
       {saved && (
         <Alert>
           <AlertDescription>Opgeslagen.</AlertDescription>

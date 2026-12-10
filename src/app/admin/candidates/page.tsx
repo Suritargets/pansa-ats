@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { Plus, Upload } from 'lucide-react'
 import { PageHeader } from '@/components/admin/PageHeader'
-import { requireAccess } from '@/lib/access'
+import { getAccessMap, requireAccess } from '@/lib/access'
+import { atLeast } from '@/lib/access-areas'
 import { PHOTO_ROLES } from '@/lib/roles'
 import { listCandidatePhotoIds, listCandidates, listJobCategories } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
@@ -50,7 +51,7 @@ export default async function CandidatesPage({
           Nieuwe kandidaat
         </Button>
       </PageHeader>
-      <CandidatesTable candidates={candidates} photoIds={photoIds} />
+      <CandidatesTable candidates={candidates} photoIds={photoIds} canEdit={atLeast((await getAccessMap(session)).candidates, 'edit')} />
     </AdminShell>
   )
 }

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Eye } from 'lucide-react'
+import { Eye, Pencil, Zap } from 'lucide-react'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Button } from '@/components/ui/button'
 import { CandidateDetailSheet } from '@/components/admin/CandidateDetailSheet'
@@ -11,8 +11,9 @@ import { formatDate } from '@/lib/utils'
 import { registrationLabel } from '@/lib/registration'
 import type { Candidate } from '@/types/database'
 
-export function CandidatesTable({ candidates, photoIds = [] }: { candidates: Candidate[]; photoIds?: string[] }) {
+export function CandidatesTable({ candidates, photoIds = [], canEdit = false }: { candidates: Candidate[]; photoIds?: string[]; canEdit?: boolean }) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [sheetMode, setSheetMode] = useState<'view' | 'edit'>('view')
   const selected = candidates.find((c) => c.id === selectedId) ?? null
 
   // Blijft de laatst geopende kandidaat tonen terwijl het paneel dichtschuift
@@ -48,7 +49,14 @@ export function CandidatesTable({ candidates, photoIds = [] }: { candidates: Can
             {candidates.map((candidate, i) => {
               const name = `${candidate.firstName} ${candidate.lastName}`
               return (
-                <TableRow key={candidate.id} onClick={() => setSelectedId(candidate.id)} className="cursor-pointer">
+                <TableRow
+                  key={candidate.id}
+                  onClick={() => {
+                    setSheetMode('view')
+                    setSelectedId(candidate.id)
+                  }}
+                  className="cursor-pointer"
+                >
                   <TableCell className="text-muted-foreground tabular-nums">{i + 1}</TableCell>
                   <TableCell>
                     <Link
@@ -67,19 +75,32 @@ export function CandidatesTable({ candidates, photoIds = [] }: { candidates: Can
                   <TableCell className="text-muted-foreground">{candidate.phone || '—'}</TableCell>
                   <TableCell className="text-muted-foreground">{candidate.residence || candidate.district || '—'}</TableCell>
                   <TableCell className="text-muted-foreground">{formatDate(candidate.createdAt)}</TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`${name} bekijken`}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setSelectedId(candidate.id)
-                      }}
-                    >
-                      <Eye className="size-4" />
-                    </Button>
+                  <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                    <span className="inline-flex gap-1">
+                      {canEdit && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          title="Snel bewerken"
+                          aria-label={`${name} snel bewerken`}
+                          onClick={() => {
+                            setSheetMode('edit')
+                            setSelectedId(candidate.id)
+                          }}
+                        >
+                          <Zap className="size-4" />
+                        </Button>
+                      )}
+                      <Button variant="ghost" size="icon-sm" title="Details" nativeButton={false} render={<Link href={`/admin/candidates/${candidate.id}`} aria-label={`${name} bekijken`} />}>
+                        <Eye className="size-4" />
+                      </Button>
+                      {canEdit && (
+                        <Button variant="ghost" size="icon-sm" title="Volledig bewerken" nativeButton={false} render={<Link href={`/admin/candidates/${candidate.id}?bewerken=1`} aria-label={`${name} bewerken`} />}>
+                          <Pencil className="size-4" />
+                        </Button>
+                      )}
+                    </span>
                   </TableCell>
                 </TableRow>
               )
@@ -90,8 +111,9 @@ export function CandidatesTable({ candidates, photoIds = [] }: { candidates: Can
 
       {lastSelected && (
         <CandidateDetailSheet
-          key={lastSelected.id}
+          key={`${lastSelected.id}-${sheetMode}`}
           candidate={lastSelected}
+          initialMode={sheetMode}
           open={selectedId !== null}
           onOpenChange={(open) => {
             if (!open) setSelectedId(null)

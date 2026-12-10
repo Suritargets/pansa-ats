@@ -12,11 +12,11 @@ import { readDocument } from '@/lib/blob'
 import { getDocumentById, getDocumentByIdScoped } from '@/services/queries'
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  // Staff leest elk document; een kandidaat alleen documenten van zijn eigen sollicitaties
+  // Staff met toegang tot Sollicitaties leest elk document (ook ID-stukken; alleen toegang tot Kandidaten volstaat niet); een kandidaat alleen documenten van zijn eigen sollicitaties
   // (scope komt uit de sessie, nooit uit de URL).
   const session = await requireSession(['super_admin', 'hr_staff', 'recruiter', 'marketing', 'candidate'])
 
-  if (session.role !== 'candidate' && !(await checkAccess('applications', 'read')) && !(await checkAccess('candidates', 'read'))) {
+  if (session.role !== 'candidate' && !(await checkAccess('applications', 'read'))) {
     return NextResponse.json({ error: 'Geen toegang.' }, { status: 403 })
   }
 
