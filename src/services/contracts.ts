@@ -8,9 +8,10 @@
  */
 
 import { revalidatePath } from 'next/cache'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { requireAccess } from '@/lib/access'
+import { logAuditEvent } from '@/lib/audit'
 import { employmentContracts, type ContractStage, type ContractStatus } from '../../drizzle/schema'
 
 export interface ContractInput {
@@ -57,9 +58,18 @@ export async function setContractStatus(
   applicationId: string,
   status: ContractStatus
 ): Promise<void> {
-  await requireAccess('contracts', 'edit')
+  const session = await requireAccess('contracts', 'edit')
 
-  await db.update(employmentContracts).set({ status }).where(eq(employmentContracts.id, contractId))
+  await db
+    .update(employmentContracts)
+    .set({ status })
+    .where(and(eq(employmentContracts.id, contractId), eq(employmentContracts.applicationId, applicationId)))
+
+  await logAuditEvent(session, 'contract_status_updated', {
+    entityType: 'application',
+    entityId: applicationId,
+    metadata: { contractId, status },
+  })
 
   revalidatePath(`/admin/applications/${applicationId}`)
   revalidatePath('/admin/contracts')
@@ -71,12 +81,18 @@ export async function updateProbationNotes(
   week: 4 | 8,
   notes: string
 ): Promise<void> {
-  await requireAccess('contracts', 'edit')
+  const session = await requireAccess('contracts', 'edit')
 
   await db
     .update(employmentContracts)
     .set(week === 4 ? { probationWeek4Notes: notes } : { probationWeek8Notes: notes })
-    .where(eq(employmentContracts.id, contractId))
+    .where(and(eq(employmentContracts.id, contractId), eq(employmentContracts.applicationId, applicationId)))
+
+  await logAuditEvent(session, 'contract_probation_notes_updated', {
+    entityType: 'application',
+    entityId: applicationId,
+    metadata: { contractId, week },
+  })
 
   revalidatePath(`/admin/applications/${applicationId}`)
 }

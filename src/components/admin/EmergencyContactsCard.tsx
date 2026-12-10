@@ -57,7 +57,7 @@ export function EmergencyContactsCard({
 
   function remove(id: string) {
     startTransition(async () => {
-      await removeEmergencyContact(id, applicationId)
+      await removeEmergencyContact(id, candidateId, applicationId)
       router.refresh()
     })
   }
