@@ -6,7 +6,10 @@
  *         pas de tabellen aan als er iets gebouwd wordt (bv. een rol voor externe recruiters).
  */
 
-import { requireAccess } from '@/lib/access'
+import { getAccessMap, requireAccess } from '@/lib/access'
+import { atLeast } from '@/lib/access-areas'
+import { loadWerkwijzeTables, type WerkwijzeTable } from '@/services/werkwijze-data'
+import { WerkwijzeAddRow, WerkwijzeReset, WerkwijzeRowDelete, WerkwijzeRowEdit } from '@/components/admin/WerkwijzeEditors'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { ACCESS_SVG, FLOW_SVG, STATUS_SVG } from './diagrams'
@@ -39,31 +42,48 @@ function Figure({ svg, caption }: { svg: string; caption: string }) {
   )
 }
 
-function Table({ head, rows }: { head: string[]; rows: string[][] }) {
+function EditableTable({ section, data, canEdit }: { section: string; data: WerkwijzeTable; canEdit: boolean }) {
   return (
-    <div className="mt-4 overflow-x-auto rounded-xl border border-border bg-card">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b border-border bg-muted text-left text-xs tracking-wider text-muted-foreground uppercase">
-            {head.map((h) => (
-              <th key={h} className="px-3 py-2.5 font-semibold">
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row[0]} className="border-b border-border last:border-0 align-top">
-              {row.map((cell, i) => (
-                <td key={i} className={i === 0 ? 'px-3 py-2.5 font-semibold whitespace-nowrap' : 'px-3 py-2.5 text-muted-foreground'}>
-                  {cell}
-                </td>
+    <div className="mt-4">
+      <div className="overflow-x-auto rounded-xl border border-border bg-card">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-border bg-muted text-left text-xs tracking-wider text-muted-foreground uppercase">
+              {data.head.map((h) => (
+                <th key={h} className="px-3 py-2.5 font-semibold">
+                  {h}
+                </th>
               ))}
+              {canEdit && <th className="px-3 py-2.5 text-right font-semibold">Acties</th>}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.rows.map((row) => (
+              <tr key={row.position} className="border-b border-border last:border-0 align-top">
+                {row.cells.map((cell, i) => (
+                  <td key={i} className={i === 0 ? 'px-3 py-2.5 font-semibold whitespace-nowrap' : 'px-3 py-2.5 text-muted-foreground'}>
+                    {cell}
+                  </td>
+                ))}
+                {canEdit && (
+                  <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                    <span className="inline-flex gap-1">
+                      <WerkwijzeRowEdit section={section} position={row.position} head={data.head} cells={row.cells} />
+                      <WerkwijzeRowDelete section={section} position={row.position} name={row.cells[0]} />
+                    </span>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {canEdit && (
+        <div className="mt-2 flex flex-wrap items-start gap-2">
+          <WerkwijzeAddRow section={section} head={data.head} />
+          {data.customized && <WerkwijzeReset section={section} />}
+        </div>
+      )}
     </div>
   )
 }
@@ -72,6 +92,8 @@ const H2 = 'mt-10 text-2xl font-semibold text-[var(--color-brand-deep)]'
 
 export default async function WerkwijzePage() {
   const session = await requireAccess('help', 'read')
+  const [tables, access] = await Promise.all([loadWerkwijzeTables(), getAccessMap(session)])
+  const canEdit = atLeast(access.help, 'edit')
 
   return (
     <AdminShell session={session}>
@@ -79,15 +101,7 @@ export default async function WerkwijzePage() {
       <PageHeader title="Werkwijze" subtitle="Wie logt waar in, hoe een kandidaat door het systeem gaat en wat er aan AI en e-mail zit. Stand 16-11-2026." />
 
       <div className="max-w-5xl">
-        <Table
-          head={['Portaal', 'Status', 'Wat het doet']}
-          rows={[
-            ['Pansa-medewerkers (/admin)', 'Bestaat', 'Rollen super_admin, hr_staff en recruiter.'],
-            ['Klantportaal (/client)', 'Bestaat', 'De klant ziet alleen profielen die HR deelt, geeft feedback en vraagt vacatures aan.'],
-            ['Kandidaatportaal (/candidate)', 'Deels', 'Eigen status en gegevens. HR (super_admin of hr_staff) nodigt een kandidaat uit via het kaartje Kandidaatportaal op de sollicitatie: de kandidaat krijgt een mail en kiest zelf een wachtwoord. Er wordt geen account aangemaakt bij solliciteren.'],
-            ['Extern recruiter of consultant', 'Ontbreekt', 'Geen rol en geen login. De rol recruiter is een interne medewerker.'],
-          ]}
-        />
+        <EditableTable section="portals" data={tables.portals} canEdit={canEdit} />
 
         <h2 className={H2}>Drie logins, één sessie-systeem</h2>
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
@@ -97,16 +111,7 @@ export default async function WerkwijzePage() {
           svg={ACCESS_SVG}
           caption="De drie bestaande logins en wat elk ziet. De gestreepte oranje rij is de rol die er niet is."
         />
-        <Table
-          head={['Rol', 'Login', 'Kan']}
-          rows={[
-            ['super_admin', '/admin', 'Alles van HR, plus gebruikers en rollen, API-sleutels, webhooks, mail, audit-log en functiecategorieën.'],
-            ['hr_staff', '/admin', 'Kandidaten, sollicitaties, interviews, contracten, onboarding, export, klanten en leveranciers.'],
-            ['recruiter', '/admin', 'In de code geen verschil met hr_staff. Zelfde schermen en rechten.'],
-            ['client', '/client', 'Gedeelde profielen bekijken, feedback geven en vacature-aanvragen met Req#/RFP-ID# indienen.'],
-            ['candidate', '/candidate', 'Eigen sollicitatiestatus en contactgegevens, eigen documenten openen.'],
-          ]}
-        />
+        <EditableTable section="roles" data={tables.roles} canEdit={canEdit} />
         <p className="mt-4 max-w-3xl rounded-r-md border-l-4 border-amber-700 bg-amber-50 px-4 py-3 text-sm text-amber-950">
           In de app zijn <b>companies</b> de eigen bedrijven van Pansa en hebben die geen login. Een <b>client</b> is de externe klant, zoals ZIJIN-RGM, en die heeft het portaal.
           Leveranciers (medisch, uitzendbureau, verzekering) zijn alleen CRM-gegevens zonder login.
@@ -128,17 +133,7 @@ export default async function WerkwijzePage() {
         />
 
         <h2 className={H2}>AI en e-mail</h2>
-        <Table
-          head={['Onderdeel', 'Status', 'Hoe het nu werkt']}
-          rows={[
-            ['Chat-support', 'Eenvoudig', 'Publieke chat-widget die vragen beantwoordt uit de kennisbank, in de taal van de bezoeker. Geen inlog, geen opgeslagen gesprekken, geen doorverwijzing naar een mens.'],
-            ['RAG', 'Basis', 'Alle actieve kennisbank-items gaan mee in elke vraag. Geen vector-database en geen zoekstap.'],
-            ['AI trainen', 'Handmatig', 'Bij Instellingen, AI-training (super_admin): kennis, instructies, voorbeeldantwoorden, feedback en modelkeuze, voor de website-chat en de HR-assistent. Geen upload van documenten en geen fine-tuning.'],
-            ['AI-OCR', 'Bestaat', 'Bij Digitaliseren leest een model een gescand formulier uit. Staff controleert altijd voor het opslaan.'],
-            ['AI-agent met handelingen', 'Ontbreekt', 'Het model kan niets in het systeem doen. Er zijn geen tools of acties.'],
-            ['E-mail', 'Code klaar', 'SMTP staat alleen in omgevingsvariabelen. Bij Instellingen, E-mail staan de outbox, opnieuw proberen en een testmail.'],
-          ]}
-        />
+        <EditableTable section="ai" data={tables.ai} canEdit={canEdit} />
 
         <h2 className={H2}>Wat er nog moet voor een externe recruiter</h2>
         <p className="mt-2 text-sm text-muted-foreground">Voorstel, nog niet gebouwd.</p>

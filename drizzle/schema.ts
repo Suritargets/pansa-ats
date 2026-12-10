@@ -1201,3 +1201,16 @@ export const formAnswers = pgTable(
   },
   (table) => [index('idx_form_answers_entity').on(table.entityType, table.entityId)]
 )
+
+/** Aangepaste rijen van de tabellen op de Werkwijze-pagina. Geen rijen voor een onderdeel = standaardtekst uit lib/werkwijze-defaults.ts. */
+export const werkwijzeRows = pgTable(
+  'werkwijze_rows',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    section: text('section').notNull(),
+    position: integer('position').notNull().default(0),
+    cells: jsonb('cells').$type<string[]>().notNull().default([]),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('idx_werkwijze_rows_section').on(table.section, table.position)]
+)
