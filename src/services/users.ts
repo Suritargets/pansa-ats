@@ -20,6 +20,7 @@ import { generateToken } from '@/lib/auth-tokens'
 import { logAuditEvent } from '@/lib/audit'
 import { SUPER_ADMIN_ROLES } from '@/lib/roles'
 import { profiles, userRoleEnum, type UserRole } from '../../drizzle/schema'
+import type { ServiceResult } from '@/lib/service-result'
 
 export type CreateUserState = { error: string | null; link?: string; email?: string }
 
@@ -103,4 +104,63 @@ export async function updateUserRole(id: string, role: UserRole): Promise<void> 
     .where(eq(profiles.id, id))
   await logAuditEvent(session, 'user_role_changed', { entityType: 'profile', entityId: id, metadata: { role } })
   revalidatePath('/admin/settings/users')
+}
+
+/** Gedeeld door snel en volledig bewerken. Eigen account: geen rol- of statuswijziging. Client- en kandidaat-accounts houden hun rol. */
+async function applyUserEdit(id: string, fd: FormData, withEmail: boolean): Promise<ServiceResult<null>> {
+  const session = await requireSession([...SUPER_ADMIN_ROLES])
+  const fullName = String(fd.get('fullName') ?? '').trim().slice(0, 200)
+  if (!fullName) return { success: false, error: 'Vul een naam in.' }
+  try {
+    const [current] = await db.select({ role: profiles.role, active: profiles.active, email: profiles.email }).from(profiles).where(eq(profiles.id, id))
+    if (!current) return { success: false, error: 'Account niet gevonden.' }
+    const isSelf = session.userId === id
+    const values: Partial<typeof profiles.$inferInsert> = { fullName }
+
+    if (withEmail) {
+      const email = String(fd.get('email') ?? '').trim().toLowerCase()
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { success: false, error: 'Vul een geldig e-mailadres in.' }
+      if (email !== current.email) {
+        const [taken] = await db.select({ id: profiles.id }).from(profiles).where(eq(profiles.email, email))
+        if (taken) return { success: false, error: 'Dit e-mailadres is al in gebruik.' }
+        values.email = email
+      }
+    }
+
+    let revoke = false
+    const fixedRole = current.role === 'client' || current.role === 'candidate'
+    if (!isSelf && !fixedRole) {
+      const role = String(fd.get('role') ?? current.role)
+      if (!isCreatableRole(role) || role === 'client') return { success: false, error: 'Kies een geldige rol.' }
+      if (role !== current.role) {
+        values.role = role
+        revoke = true
+      }
+    }
+    if (!isSelf) {
+      const active = fd.get('active') === 'on'
+      if (active !== current.active) {
+        values.active = active
+        revoke = true
+      }
+    }
+    if (revoke) values.sessionVersion = sql`${profiles.sessionVersion} + 1` as unknown as number
+
+    await db.update(profiles).set(values).where(eq(profiles.id, id))
+    await logAuditEvent(session, 'user_updated', { entityType: 'profile', entityId: id, metadata: { role: values.role, active: values.active } })
+    revalidatePath('/admin/settings/users')
+    revalidatePath(`/admin/settings/users/${id}`)
+    return { success: true, data: null }
+  } catch (error) {
+    console.error('[users.edit]', error)
+    return { success: false, error: 'Opslaan is niet gelukt.' }
+  }
+}
+
+export async function quickUpdateUser(id: string, fd: FormData): Promise<ServiceResult<null>> {
+  return applyUserEdit(id, fd, false)
+}
+
+export async function updateUser(id: string, fd: FormData): Promise<ServiceResult<null>> {
+  return applyUserEdit(id, fd, true)
 }

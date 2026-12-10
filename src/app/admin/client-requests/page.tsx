@@ -1,9 +1,11 @@
 import Link from 'next/link'
-import { Code2, Plus } from 'lucide-react'
+import { Code2, Eye, Plus } from 'lucide-react'
 import { PageHeader } from '@/components/admin/PageHeader'
-import { requireAccess } from '@/lib/access'
+import { getAccessMap, requireAccess } from '@/lib/access'
+import { atLeast } from '@/lib/access-areas'
+import { QuickRequestEdit } from '@/components/admin/QuickAdminForms'
 import { SUPER_ADMIN_ROLES } from '@/lib/roles'
-import { listVacancyRequests } from '@/services/queries'
+import { listJobCategories, listVacancyRequests } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { VacancyRequestActions } from '@/components/admin/VacancyRequestActions'
 import { ListSearchBox } from '@/components/admin/ListSearchBox'
@@ -24,7 +26,9 @@ const STATUS_LABELS: Record<VacancyRequestStatus, string> = {
 export default async function ClientRequestsAdminPage({ searchParams }: { searchParams: Promise<{ search?: string }> }) {
   const session = await requireAccess('clientzone', 'read')
   const { search } = await searchParams
-  const requests = await listVacancyRequests(search)
+  const [requests, access] = await Promise.all([listVacancyRequests(search), getAccessMap(session)])
+  const canEdit = atLeast(access.clientzone, 'edit')
+  const jobCategories = canEdit ? (await listJobCategories()).map((c) => ({ id: c.id, name: c.name })) : []
 
   return (
     <AdminShell session={session}>
@@ -87,10 +91,19 @@ export default async function ClientRequestsAdminPage({ searchParams }: { search
                 <TableCell className="text-muted-foreground">{formatDate(req.createdAt)}</TableCell>
                 <TableCell>
                   <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" nativeButton={false} render={<Link href={`/admin/client-requests/${req.id}`} />}>
-                      Details
-                    </Button>
-                    <VacancyRequestActions requestId={req.id} status={req.status} />
+                    {(() => {
+                      const lite = { id: req.id, clientName: req.client.name, status: req.status, quantity: req.quantity, referenceNumber: req.referenceNumber, notes: req.notes, jobCategoryId: req.jobCategoryId }
+                      return (
+                        <span className="inline-flex gap-1">
+                          {canEdit && <QuickRequestEdit request={lite} />}
+                          <Button variant="ghost" size="icon-sm" title="Details" nativeButton={false} render={<Link href={`/admin/client-requests/${req.id}`} aria-label={`${req.client.name} bekijken`} />}>
+                            <Eye className="size-4" />
+                          </Button>
+                          {canEdit && <QuickRequestEdit request={lite} jobCategories={jobCategories} full />}
+                        </span>
+                      )
+                    })()}
+                    {canEdit && <VacancyRequestActions requestId={req.id} status={req.status} />}
                   </div>
                 </TableCell>
               </TableRow>

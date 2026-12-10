@@ -4,6 +4,7 @@
  */
 
 import Link from 'next/link'
+import { Eye, Pencil } from 'lucide-react'
 import { requireSession } from '@/lib/auth'
 import { SUPER_ADMIN_ROLES } from '@/lib/roles'
 import { listClients, listProfiles } from '@/services/queries'
@@ -12,6 +13,8 @@ import { UserForm } from '@/components/admin/UserForm'
 import { UserRoleSelect } from '@/components/admin/UserRoleSelect'
 import { UserActiveToggle } from '@/components/admin/UserActiveToggle'
 import { UserAccessLink } from '@/components/admin/UserAccessLink'
+import { Button } from '@/components/ui/button'
+import { QuickUserEdit } from '@/components/admin/QuickAdminForms'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatDate } from '@/lib/utils'
@@ -34,6 +37,7 @@ export default async function UsersSettingsPage() {
                 <TableHead>Rol</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Sinds</TableHead>
+                <TableHead className="text-right">Acties</TableHead>
                 <TableHead />
               </TableRow>
             </TableHeader>
@@ -54,6 +58,17 @@ export default async function UsersSettingsPage() {
                       <Badge variant={p.active ? 'default' : 'secondary'}>{p.active ? 'Actief' : 'Inactief'}</Badge>
                     </TableCell>
                     <TableCell className="text-muted-foreground">{formatDate(p.createdAt)}</TableCell>
+                    <TableCell className="text-right">
+                      <span className="inline-flex gap-1">
+                        <QuickUserEdit user={{ id: p.id, fullName: p.fullName, email: p.email, role: p.role, active: p.active }} isSelf={isSelf} />
+                        <Button variant="ghost" size="icon-sm" title="Details" nativeButton={false} render={<Link href={`/admin/settings/users/${p.id}`} aria-label={`${p.fullName} bekijken`} />}>
+                          <Eye className="size-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon-sm" title="Volledig bewerken" nativeButton={false} render={<Link href={`/admin/settings/users/${p.id}#bewerken`} aria-label={`${p.fullName} bewerken`} />}>
+                          <Pencil className="size-4" />
+                        </Button>
+                      </span>
+                    </TableCell>
                     <TableCell>
                       <div className="flex flex-wrap items-start gap-1">
                         <UserActiveToggle id={p.id} active={p.active} disabled={isSelf} />

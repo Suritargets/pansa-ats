@@ -24,6 +24,7 @@ import {
   type JobScopeEntry,
   type VacancyRequestStatus,
 } from '../../drizzle/schema'
+import type { ServiceResult } from '@/lib/service-result'
 
 // --- Staff: profielen delen ---
 
@@ -126,4 +127,36 @@ export async function updateVacancyRequestStatus(id: string, status: VacancyRequ
   await db.update(clientVacancyRequests).set({ status }).where(eq(clientVacancyRequests.id, id))
   await logAuditEvent(session, 'vacancy_request_status_changed', { entityType: 'client_vacancy_request', entityId: id, metadata: { status } })
   revalidatePath('/admin/client-requests')
+}
+
+const VACANCY_STATUSES: VacancyRequestStatus[] = ['submitted', 'reviewing', 'approved', 'fulfilled', 'rejected']
+
+/** Snel (status, aantal, referentie) of volledig (ook functie en notities) wijzigen vanuit het overzicht. */
+export async function updateVacancyRequest(id: string, formData: FormData): Promise<ServiceResult<null>> {
+  const session = await requireAccess('clientzone', 'edit')
+  const status = String(formData.get('status') ?? '') as VacancyRequestStatus
+  if (!VACANCY_STATUSES.includes(status)) return { success: false, error: 'Kies een geldige status.' }
+  const quantity = Number.parseInt(String(formData.get('quantity') ?? ''), 10)
+  if (!Number.isFinite(quantity) || quantity < 1 || quantity > 999) return { success: false, error: 'Aantal moet tussen 1 en 999 liggen.' }
+  const values: Partial<typeof clientVacancyRequests.$inferInsert> = {
+    status,
+    quantity,
+    referenceNumber: String(formData.get('referenceNumber') ?? '').trim().slice(0, 100) || null,
+  }
+  if (formData.has('notes')) values.notes = String(formData.get('notes') ?? '').trim().slice(0, 4000) || null
+  if (formData.has('jobCategoryId')) {
+    const jc = String(formData.get('jobCategoryId') ?? '').trim()
+    if (jc && !/^[0-9a-f-]{36}$/i.test(jc)) return { success: false, error: 'Kies een geldige functie.' }
+    values.jobCategoryId = jc || null
+  }
+  try {
+    await db.update(clientVacancyRequests).set(values).where(eq(clientVacancyRequests.id, id))
+    await logAuditEvent(session, 'vacancy_request_updated', { entityType: 'client_vacancy_request', entityId: id, metadata: { status } })
+    revalidatePath('/admin/client-requests')
+    revalidatePath(`/admin/client-requests/${id}`)
+    return { success: true, data: null }
+  } catch (error) {
+    console.error('[client-portal.updateVacancyRequest]', error)
+    return { success: false, error: 'Opslaan is niet gelukt.' }
+  }
 }
