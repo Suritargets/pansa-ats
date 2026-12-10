@@ -8,7 +8,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, ArrowRight, CircleX, RotateCcw } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CircleX, LogOut, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
@@ -44,6 +44,8 @@ export function StatusActions({
 
   const [rejectOpen, setRejectOpen] = useState(false)
   const [reason, setReason] = useState('')
+  const [withdrawOpen, setWithdrawOpen] = useState(false)
+  const [withdrawReason, setWithdrawReason] = useState('')
   const [backOpen, setBackOpen] = useState(false)
   const [backReason, setBackReason] = useState('')
 
@@ -57,6 +59,8 @@ export function StatusActions({
         setReason('')
         setBackOpen(false)
         setBackReason('')
+        setWithdrawOpen(false)
+        setWithdrawReason('')
         router.refresh()
       }
     })
@@ -67,7 +71,7 @@ export function StatusActions({
 
   return (
     <div className={cn(inline ? 'flex flex-wrap items-center gap-2' : 'space-y-2')}>
-      {error && !rejectOpen && !backOpen && <p className="w-full text-sm text-destructive">{error}</p>}
+      {error && !rejectOpen && !backOpen && !withdrawOpen && <p className="w-full text-sm text-destructive">{error}</p>}
       {previousStatus && (
         <Button variant="outline" className={cn(!inline && 'w-full')} disabled={isPending} onClick={() => setBackOpen(true)}>
           {closed ? <RotateCcw className="size-4" /> : <ArrowLeft className="size-4" />}
@@ -84,6 +88,12 @@ export function StatusActions({
         <Button variant={inline ? 'outline' : 'destructive'} className={cn(!inline && 'w-full', inline && 'text-destructive')} disabled={isPending} onClick={() => setRejectOpen(true)}>
           <CircleX className="size-4" />
           Afwijzen
+        </Button>
+      )}
+      {!closed && (
+        <Button variant="outline" className={cn(!inline && 'w-full')} disabled={isPending} onClick={() => setWithdrawOpen(true)}>
+          <LogOut className="size-4" />
+          Ingetrokken
         </Button>
       )}
       {inline && nextStatus && (
@@ -125,6 +135,37 @@ export function StatusActions({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <AlertDialog open={withdrawOpen} onOpenChange={setWithdrawOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Sollicitatie ingetrokken?</AlertDialogTitle>
+            <AlertDialogDescription>
+              De kandidaat trekt zich zelf terug. De sollicitatie wordt gesloten en de reden wordt in de statusgeschiedenis bewaard. Je kunt hem later heropenen.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="space-y-1.5">
+            <Label htmlFor={`withdraw-reason-${applicationId}`}>Reden van intrekken</Label>
+            <Textarea
+              id={`withdraw-reason-${applicationId}`}
+              value={withdrawReason}
+              onChange={(event) => setWithdrawReason(event.target.value)}
+              rows={3}
+              maxLength={500}
+              placeholder="bv. Kandidaat heeft ander werk gevonden, niet meer beschikbaar, ..."
+            />
+            {error && withdrawOpen && <p className="text-sm text-destructive">{error}</p>}
+          </div>
+          <AlertDialogFooter>
+            <Button variant="outline" disabled={isPending} onClick={() => setWithdrawOpen(false)}>
+              Annuleren
+            </Button>
+            <Button disabled={isPending || withdrawReason.trim().length === 0} onClick={() => advance('withdrawn', withdrawReason)}>
+              <LogOut className="size-4" />
+              Intrekken
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog open={rejectOpen} onOpenChange={setRejectOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -144,7 +185,7 @@ export function StatusActions({
               maxLength={500}
               placeholder="bv. Geen geldige papieren, functie vervuld, ..."
             />
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {error && rejectOpen && <p className="text-sm text-destructive">{error}</p>}
           </div>
           <AlertDialogFooter>
             <Button variant="outline" disabled={isPending} onClick={() => setRejectOpen(false)}>

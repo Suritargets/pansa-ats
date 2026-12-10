@@ -356,6 +356,7 @@ export async function updateApplicationStatus(
     const index = PIPELINE_FLOW.indexOf(current.status)
     const isNextStep = index >= 0 && PIPELINE_FLOW[index + 1] === toStatus
     const isRejection = toStatus === 'rejected' && !CLOSED_STATUSES.includes(current.status)
+    const isWithdrawal = toStatus === 'withdrawn' && !CLOSED_STATUSES.includes(current.status)
     // Een stap terug: alleen naar de direct voorgaande stap. Heropenen: een gesloten sollicitatie keert terug
     // naar de stap waarin hij was toen hij werd afgewezen/ingetrokken.
     const isPreviousStep = index > 0 && PIPELINE_FLOW[index - 1] === toStatus
@@ -369,12 +370,15 @@ export async function updateApplicationStatus(
         .limit(1)
       isReopen = closing?.fromStatus === toStatus
     }
-    if (!isNextStep && !isRejection && !isPreviousStep && !isReopen) {
+    if (!isNextStep && !isRejection && !isWithdrawal && !isPreviousStep && !isReopen) {
       return { success: false, error: 'Deze statuswijziging is niet toegestaan vanuit de huidige stap.' }
     }
     const reason = note?.trim().slice(0, 500) || null
     if (isRejection && !reason) {
       return { success: false, error: 'Geef een reden voor de afwijzing op.' }
+    }
+    if (isWithdrawal && !reason) {
+      return { success: false, error: 'Geef een reden op voor het intrekken van de sollicitatie.' }
     }
     if ((isPreviousStep || isReopen) && !reason) {
       return { success: false, error: 'Geef een reden op voor het terugzetten van de sollicitatie.' }
