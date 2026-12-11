@@ -4,7 +4,9 @@
  *         alleen super_admin. De inhoud van mails wordt bewust niet getoond (kan een eenmalige link bevatten).
  */
 
-import { requireAccess } from '@/lib/access'
+import { getAccessMap, requireAccess } from '@/lib/access'
+import { atLeast } from '@/lib/access-areas'
+import { MailDetail, QuickMailEdit } from '@/components/admin/QuickMoreForms'
 import { isMailConfigured } from '@/lib/mail'
 import { readSmtpConfig } from '@/lib/mail-core'
 import { getTrustedAppUrl } from '@/lib/auth-links'
@@ -44,6 +46,8 @@ export default async function MailSettingsPage() {
   const config = readSmtpConfig(process.env)
   const configured = isMailConfigured()
   const appUrl = getTrustedAppUrl()
+  const canEdit = atLeast((await getAccessMap(session)).integrations, 'edit')
+  const fmt = (d: Date | null) => (d ? formatDate(d) : null)
 
   return (
     <AdminShell session={session}>
@@ -116,9 +120,31 @@ export default async function MailSettingsPage() {
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground">{formatDate(mail.createdAt)}</TableCell>
                   <TableCell>
-                    {(mail.status === 'failed' || mail.status === 'skipped') && mail.hasBody && configured && (
-                      <MailRowActions id={mail.id} />
-                    )}
+                    {(() => {
+                      const lite = {
+                        id: mail.id,
+                        toEmail: mail.toEmail,
+                        subject: mail.subject,
+                        template: TEMPLATE_LABELS[mail.template] ?? mail.template,
+                        statusLabel: STATUS_LABELS[mail.status],
+                        status: mail.status,
+                        attempts: mail.attempts,
+                        lastError: mail.lastError,
+                        sensitive: mail.sensitive,
+                        createdAt: formatDate(mail.createdAt),
+                        sentAt: fmt(mail.sentAt),
+                      }
+                      const fixable = canEdit && !mail.sensitive && (mail.status === 'failed' || mail.status === 'skipped')
+                      return (
+                        <div className="flex flex-col items-end gap-1">
+                          <span className="inline-flex items-center gap-1">
+                            {fixable && <QuickMailEdit mail={lite} />}
+                            <MailDetail mail={lite} />
+                          </span>
+                          {canEdit && (mail.status === 'failed' || mail.status === 'skipped') && mail.hasBody && configured && <MailRowActions id={mail.id} />}
+                        </div>
+                      )
+                    })()}
                   </TableCell>
                 </TableRow>
               ))}

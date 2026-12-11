@@ -15,6 +15,7 @@ import { logAuditEvent } from '@/lib/audit'
 import { enqueueMail, isMailConfigured, processOutbox, retryMail } from '@/lib/mail'
 import { isPlausibleEmail } from '@/lib/mail-core'
 import { mailOutbox } from '../../drizzle/schema'
+import type { ServiceResult } from '@/lib/service-result'
 
 export type TestMailState = { error: string | null; success?: string | null }
 
@@ -56,4 +57,27 @@ export async function processQueueAction(): Promise<{ error: string | null; mess
   await logAuditEvent(session, 'mail_queue_processed', { entityType: 'mail_outbox', metadata: { ...result } })
   revalidatePath('/admin/settings/mail')
   return { error: null, message: `${result.sent} verstuurd, ${result.retry} opnieuw ingepland, ${result.failed} mislukt.` }
+}
+
+/**
+ * Het adres van een mislukte of overgeslagen mail corrigeren (bv. een tikfout) voor opnieuw proberen.
+ * Niet voor mails met een eenmalige link: die mogen nooit naar een ander adres gaan.
+ */
+export async function updateMailRecipient(id: string, formData: FormData): Promise<ServiceResult<null>> {
+  const session = await requireAccess('integrations', 'edit')
+  const email = String(formData.get('toEmail') ?? '').trim().toLowerCase()
+  if (!isPlausibleEmail(email)) return { success: false, error: 'Vul een geldig e-mailadres in.' }
+  try {
+    const [mail] = await db.select({ status: mailOutbox.status, sensitive: mailOutbox.sensitive }).from(mailOutbox).where(eq(mailOutbox.id, id))
+    if (!mail) return { success: false, error: 'Mail niet gevonden.' }
+    if (mail.sensitive) return { success: false, error: 'Het adres van een mail met een eenmalige link kan niet worden gewijzigd. Maak een nieuwe uitnodiging.' }
+    if (mail.status !== 'failed' && mail.status !== 'skipped') return { success: false, error: 'Alleen een mislukte of overgeslagen mail kan worden aangepast.' }
+    await db.update(mailOutbox).set({ toEmail: email }).where(eq(mailOutbox.id, id))
+    await logAuditEvent(session, 'mail_recipient_changed', { entityType: 'mail_outbox', entityId: id })
+    revalidatePath('/admin/settings/mail')
+    return { success: true, data: null }
+  } catch (error) {
+    console.error('[mail-admin.recipient]', error)
+    return { success: false, error: 'Opslaan is niet gelukt.' }
+  }
 }

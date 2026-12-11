@@ -17,13 +17,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { createApiKey, revokeApiKey } from '@/services/api-keys'
 import type { ApiKey, ApiKeyScope } from '@/types/database'
 import { formatDate } from '@/lib/utils'
+import { ApiKeyDetail, QuickApiKeyEdit } from '@/components/admin/QuickMoreForms'
 
 const SCOPE_LABELS: Record<ApiKeyScope, string> = {
   'applications:read': 'Sollicitaties lezen',
   'applications:write': 'Sollicitaties aanmaken',
 }
 
-export function ApiKeyManager({ apiKeys }: { apiKeys: ApiKey[] }) {
+export function ApiKeyManager({ apiKeys, canEdit = false }: { apiKeys: ApiKey[]; canEdit?: boolean }) {
   const router = useRouter()
   const [name, setName] = useState('')
   const [scopes, setScopes] = useState<ApiKeyScope[]>(['applications:write'])
@@ -134,7 +135,17 @@ export function ApiKeyManager({ apiKeys }: { apiKeys: ApiKey[] }) {
                 </TableCell>
                 <TableCell className="text-muted-foreground">{key.lastUsedAt ? formatDate(key.lastUsedAt) : 'Nooit'}</TableCell>
                 <TableCell>
-                  {key.active && (
+                  <span className="inline-flex items-center gap-1">
+                    {(() => {
+                      const lite = { id: key.id, name: key.name, keyPrefix: key.keyPrefix, scopes: key.scopes as string[], active: key.active, lastUsedAt: key.lastUsedAt ? formatDate(key.lastUsedAt) : null, createdAt: formatDate(key.createdAt) }
+                      return (
+                        <>
+                          {canEdit && <QuickApiKeyEdit apiKey={lite} />}
+                          <ApiKeyDetail apiKey={lite} />
+                        </>
+                      )
+                    })()}
+                  {canEdit && key.active && (
                     <Button
                       variant="ghost"
                       size="sm"
@@ -148,6 +159,7 @@ export function ApiKeyManager({ apiKeys }: { apiKeys: ApiKey[] }) {
                       Intrekken
                     </Button>
                   )}
+                  </span>
                 </TableCell>
               </TableRow>
             ))}

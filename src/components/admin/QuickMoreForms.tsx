@@ -19,6 +19,8 @@ import { updateWebhookEndpoint } from '@/services/webhooks'
 import { updateChatKbEntry } from '@/services/chat-kb'
 import { quickUpdateVacancyPosting } from '@/services/vacancy-postings'
 import { unshareApplication } from '@/services/client-portal'
+import { updateApiKey } from '@/services/api-keys'
+import { updateMailRecipient } from '@/services/mail-admin'
 import type { JobBranche, JobLevel, WebhookEvent } from '@/types/database'
 
 const BRANCHE_LABELS: Record<JobBranche, string> = {
@@ -229,5 +231,142 @@ export function UnshareButton({ shareId, applicationId, name }: { shareId: strin
       </Button>
       {error && <span role="alert" className="text-xs text-destructive">{error}</span>}
     </>
+  )
+}
+
+// ---------- API-sleutels ----------
+
+const SCOPE_LABELS: Record<string, string> = {
+  'applications:read': 'Sollicitaties lezen',
+  'applications:write': 'Sollicitaties aanmaken',
+}
+
+export interface ApiKeyLite {
+  id: string
+  name: string
+  keyPrefix: string
+  scopes: string[]
+  active: boolean
+  lastUsedAt: string | null
+  createdAt: string
+}
+
+export function QuickApiKeyEdit({ apiKey }: { apiKey: ApiKeyLite }) {
+  return (
+    <QuickEditSheet label={`${apiKey.name} snel bewerken`} title={apiKey.name} description="Naam en rechten. De sleutel zelf verandert niet.">
+      {(close) => <ApiKeyForm apiKey={apiKey} onDone={close} />}
+    </QuickEditSheet>
+  )
+}
+
+function ApiKeyForm({ apiKey, onDone }: { apiKey: ApiKeyLite; onDone: () => void }) {
+  const { error, isPending, submit } = useQuickSubmit((fd) => updateApiKey(apiKey.id, fd), onDone)
+  const k = apiKey.id
+  return (
+    <form action={submit} className="space-y-4">
+      <Field id={`ak-name-${k}`} label="Naam">
+        <Input id={`ak-name-${k}`} name="name" defaultValue={apiKey.name} required maxLength={200} />
+      </Field>
+      <fieldset className="space-y-1.5">
+        <legend className="text-sm font-medium">Scopes</legend>
+        {Object.entries(SCOPE_LABELS).map(([scope, label]) => (
+          <label key={scope} className="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="scopes" value={scope} defaultChecked={apiKey.scopes.includes(scope)} className="size-4 accent-[var(--color-brand-green)]" />
+            {label}
+          </label>
+        ))}
+      </fieldset>
+      {!apiKey.active && <p className="text-xs text-muted-foreground">Deze sleutel is ingetrokken en werkt niet meer.</p>}
+      <Footer isPending={isPending} error={error} onCancel={onDone} />
+    </form>
+  )
+}
+
+function DetailList({ rows }: { rows: [string, React.ReactNode][] }) {
+  return (
+    <dl className="space-y-3 text-sm">
+      {rows.map(([label, value]) => (
+        <div key={label} className="rounded-lg border border-border p-3">
+          <dt className="text-muted-foreground">{label}</dt>
+          <dd className="font-medium break-words">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+export function ApiKeyDetail({ apiKey }: { apiKey: ApiKeyLite }) {
+  return (
+    <QuickEditSheet icon="eye" label={`${apiKey.name} details`} title={apiKey.name} description="De volledige sleutel wordt nooit opnieuw getoond.">
+      {() => (
+        <DetailList
+          rows={[
+            ['Sleutel', <code key="p" className="font-mono text-xs">{apiKey.keyPrefix}…</code>],
+            ['Scopes', apiKey.scopes.map((s) => SCOPE_LABELS[s] ?? s).join(', ') || '—'],
+            ['Status', apiKey.active ? 'Actief' : 'Ingetrokken'],
+            ['Aangemaakt', apiKey.createdAt],
+            ['Laatst gebruikt', apiKey.lastUsedAt ?? 'Nooit'],
+          ]}
+        />
+      )}
+    </QuickEditSheet>
+  )
+}
+
+// ---------- E-mail (outbox) ----------
+
+export interface MailLite {
+  id: string
+  toEmail: string
+  subject: string
+  template: string
+  statusLabel: string
+  status: string
+  attempts: number
+  lastError: string | null
+  sensitive: boolean
+  createdAt: string
+  sentAt: string | null
+}
+
+export function MailDetail({ mail }: { mail: MailLite }) {
+  return (
+    <QuickEditSheet icon="eye" label={`Mail aan ${mail.toEmail} details`} title={mail.toEmail} description="De inhoud van een mail wordt bewust niet getoond.">
+      {() => (
+        <DetailList
+          rows={[
+            ['Onderwerp', mail.subject],
+            ['Soort', mail.template],
+            ['Status', mail.statusLabel],
+            ['Pogingen', String(mail.attempts)],
+            ['Laatste fout', mail.lastError ?? '—'],
+            ['Aangemaakt', mail.createdAt],
+            ['Verstuurd', mail.sentAt ?? '—'],
+          ]}
+        />
+      )}
+    </QuickEditSheet>
+  )
+}
+
+/** Adres van een mislukte of overgeslagen mail corrigeren (niet bij mails met een eenmalige link). */
+export function QuickMailEdit({ mail }: { mail: MailLite }) {
+  return (
+    <QuickEditSheet label={`Mail aan ${mail.toEmail} snel bewerken`} title={mail.toEmail} description={mail.subject}>
+      {(close) => <MailForm mail={mail} onDone={close} />}
+    </QuickEditSheet>
+  )
+}
+
+function MailForm({ mail, onDone }: { mail: MailLite; onDone: () => void }) {
+  const { error, isPending, submit } = useQuickSubmit((fd) => updateMailRecipient(mail.id, fd), onDone)
+  return (
+    <form action={submit} className="space-y-4">
+      <Field id={`ml-to-${mail.id}`} label="Verzenden naar">
+        <Input id={`ml-to-${mail.id}`} name="toEmail" type="email" defaultValue={mail.toEmail} required maxLength={200} />
+      </Field>
+      <p className="text-xs text-muted-foreground">Na opslaan kun je de mail opnieuw laten versturen met de knop Opnieuw proberen.</p>
+      <Footer isPending={isPending} error={error} onCancel={onDone} />
+    </form>
   )
 }

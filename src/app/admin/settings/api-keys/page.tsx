@@ -3,7 +3,8 @@
  * WAT:    Beheer van publieke API-sleutels voor /api/v1/* — alleen super_admin.
  */
 
-import { requireAccess } from '@/lib/access'
+import { getAccessMap, requireAccess } from '@/lib/access'
+import { atLeast } from '@/lib/access-areas'
 import { listApiKeys } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { ApiKeyManager } from '@/components/admin/ApiKeyManager'
@@ -21,7 +22,7 @@ export default async function ApiKeysSettingsPage() {
         <code className="rounded bg-muted px-1">Authorization: Bearer &lt;sleutel&gt;</code>.
       </p>
 
-      <ApiKeyManager apiKeys={apiKeys} />
+      <ApiKeyManager apiKeys={apiKeys} canEdit={atLeast((await getAccessMap(session)).integrations, 'edit')} />
 
       <Card className="mt-8 max-w-3xl">
         <CardHeader>
