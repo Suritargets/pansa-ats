@@ -6,11 +6,23 @@
 import { requireAccess } from '@/lib/access'
 import { listAuditLog } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
+import { AuditDetail } from '@/components/admin/QuickAuditPayroll'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatDate } from '@/lib/utils'
+
+const ENTITY_ROUTES: Record<string, string> = {
+  application: '/admin/applications',
+  candidate: '/admin/candidates',
+  client: '/admin/clients',
+  supplier: '/admin/suppliers',
+  service_agreement: '/admin/agreements',
+  client_vacancy_request: '/admin/client-requests',
+  profile: '/admin/settings/users',
+  payroll_batch: '/admin/export/payroll',
+}
 
 export default async function AuditLogPage({ searchParams }: { searchParams: Promise<{ action?: string }> }) {
   const session = await requireAccess('settings', 'read')
@@ -36,12 +48,13 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
               <TableHead>Actie</TableHead>
               <TableHead>Entiteit</TableHead>
               <TableHead>Details</TableHead>
+              <TableHead className="text-right">Acties</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {events.length === 0 && (
               <TableRow>
-                <TableCell colSpan={5} className="py-6 text-center text-muted-foreground">
+                <TableCell colSpan={6} className="py-6 text-center text-muted-foreground">
                   Geen events gevonden.
                 </TableCell>
               </TableRow>
@@ -58,6 +71,20 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
                 </TableCell>
                 <TableCell className="max-w-xs truncate text-xs text-muted-foreground">
                   {event.metadata ? JSON.stringify(event.metadata) : ''}
+                </TableCell>
+                <TableCell className="text-right">
+                  <AuditDetail
+                    event={{
+                      id: event.id,
+                      when: formatDate(event.createdAt),
+                      actor: event.actorEmail,
+                      action: event.action,
+                      entityType: event.entityType,
+                      entityId: event.entityId,
+                      entityHref: event.entityType && event.entityId && ENTITY_ROUTES[event.entityType] && /^[0-9a-f-]{36}$/i.test(event.entityId) ? `${ENTITY_ROUTES[event.entityType]}/${event.entityId}` : null,
+                      metadata: event.metadata ? JSON.stringify(event.metadata, null, 2) : null,
+                    }}
+                  />
                 </TableCell>
               </TableRow>
             ))}

@@ -802,7 +802,7 @@ export async function getPayrollBatchById(id: string) {
 }
 
 export async function listPayrollBatchItems(batchId: string) {
-  return guarded<(ApplicationWithCandidate & { externalEmployeeId: string | null })[]>([], async () => {
+  return guarded<(ApplicationWithCandidate & { externalEmployeeId: string | null; itemId: string })[]>([], async () => {
     const rows = await db
       .select({ item: payrollExportItems, application: applications, candidate: candidates, company: companies })
       .from(payrollExportItems)
@@ -816,6 +816,7 @@ export async function listPayrollBatchItems(batchId: string) {
       candidate,
       company,
       externalEmployeeId: item.externalEmployeeId,
+      itemId: item.id,
     }))
   })
 }
