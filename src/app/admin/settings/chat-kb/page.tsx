@@ -10,7 +10,9 @@
 import Link from 'next/link'
 import { desc, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { requireAccess } from '@/lib/access'
+import { getAccessMap, requireAccess } from '@/lib/access'
+import { atLeast } from '@/lib/access-areas'
+import { QuickKbEdit } from '@/components/admin/QuickMoreForms'
 import { listChatKbEntries } from '@/services/queries'
 import { importHrStarterKnowledge } from '@/services/chat-kb'
 import { createAiExample, saveAssistantInstructions } from '@/services/ai-training'
@@ -99,6 +101,7 @@ export default async function ChatKbSettingsPage({ searchParams }: { searchParam
 
 async function KnowledgeTab() {
   const entries = await listChatKbEntries()
+  const canEdit = atLeast((await getAccessMap(await requireAccess('integrations', 'read'))).integrations, 'edit')
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -143,7 +146,10 @@ async function KnowledgeTab() {
                     <Badge variant={entry.active ? 'default' : 'secondary'}>{entry.active ? 'Actief' : 'Inactief'}</Badge>
                   </TableCell>
                   <TableCell>
-                    <ChatKbRowActions id={entry.id} active={entry.active} />
+                    <span className="inline-flex items-center gap-1">
+                      {canEdit && <QuickKbEdit entry={{ id: entry.id, topic: entry.topic, content: entry.content, audience: entry.audience, active: entry.active }} />}
+                      {canEdit && <ChatKbRowActions id={entry.id} active={entry.active} />}
+                    </span>
                   </TableCell>
                 </TableRow>
               ))}

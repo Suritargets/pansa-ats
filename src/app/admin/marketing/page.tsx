@@ -1,6 +1,8 @@
 import Link from 'next/link'
-import { Plus } from 'lucide-react'
-import { requireAccess } from '@/lib/access'
+import { Eye, Pencil, Plus } from 'lucide-react'
+import { getAccessMap, requireAccess } from '@/lib/access'
+import { atLeast } from '@/lib/access-areas'
+import { QuickPostingEdit } from '@/components/admin/QuickMoreForms'
 import { listVacanciesForMarketing } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { PageHeader } from '@/components/admin/PageHeader'
@@ -14,6 +16,7 @@ export default async function MarketingPage() {
   const session = await requireAccess('marketing', 'read')
   const rows = await listVacanciesForMarketing()
   const base = siteUrl()
+  const canEdit = atLeast((await getAccessMap(session)).marketing, 'edit')
 
   const items = rows.map(({ request, jobCategory, posting }) => {
     const title = posting?.title || jobCategory?.name || 'Vacature'
@@ -89,9 +92,21 @@ export default async function MarketingPage() {
                 <TableCell className={i.score >= 70 ? 'text-green-700' : 'text-muted-foreground'}>{i.score}%</TableCell>
                 <TableCell className="max-w-48 truncate text-xs text-muted-foreground">/vacatures/{i.posting?.slug ?? i.id.slice(0, 8)}</TableCell>
                 <TableCell>
-                  <Button variant="outline" nativeButton={false} render={<Link href={`/admin/client-requests/${i.id}`} />}>
-                    Bewerken
-                  </Button>
+                  <span className="inline-flex gap-1">
+                    {canEdit && (
+                      <QuickPostingEdit
+                        posting={{ requestId: i.id, title: i.title, published: i.posting?.published ?? false, publishFrom: i.posting?.publishFrom ?? null, closingDate: i.posting?.closingDate ?? null }}
+                      />
+                    )}
+                    {i.phase === 'live' && (
+                      <Button variant="ghost" size="icon-sm" title="Bekijk op de website" nativeButton={false} render={<Link href={`/vacatures/${i.posting?.slug ?? i.id}`} target="_blank" aria-label={`${i.title} op de website bekijken`} />}>
+                        <Eye className="size-4" />
+                      </Button>
+                    )}
+                    <Button variant="ghost" size="icon-sm" title="Volledig bewerken" nativeButton={false} render={<Link href={`/admin/client-requests/${i.id}`} aria-label={`${i.title} bewerken`} />}>
+                      <Pencil className="size-4" />
+                    </Button>
+                  </span>
                 </TableCell>
               </TableRow>
             ))}

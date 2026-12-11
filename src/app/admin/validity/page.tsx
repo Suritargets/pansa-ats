@@ -6,7 +6,11 @@
  */
 
 import Link from 'next/link'
-import { requireAccess } from '@/lib/access'
+import { Eye, Pencil } from 'lucide-react'
+import { getAccessMap, requireAccess } from '@/lib/access'
+import { atLeast } from '@/lib/access-areas'
+import { Button } from '@/components/ui/button'
+import { ContractEditSheet, QuickAgreementEdit, QuickContractEdit } from '@/components/admin/QuickWorkForms'
 import { listContractsForMonitoring, listServiceAgreements } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { PageHeader } from '@/components/admin/PageHeader'
@@ -15,6 +19,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { formatDate } from '@/lib/utils'
 import { describeDays } from '@/lib/contract-monitor'
 import { currentPeriodEnd, daysLeft } from '@/lib/service-agreements'
+import type { EmploymentContract } from '@/types/database'
+import type { ServiceAgreement } from '../../../../drizzle/schema'
 
 const WINDOWS = [30, 60, 90] as const
 
@@ -26,6 +32,9 @@ interface Item {
   date: string
   days: number
   href: string
+  agreement?: ServiceAgreement
+  contract?: EmploymentContract
+  applicationId?: string
 }
 
 export default async function ValidityPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
@@ -33,6 +42,9 @@ export default async function ValidityPage({ searchParams }: { searchParams: Pro
   const { days } = await searchParams
   const window = WINDOWS.find((w) => String(w) === days) ?? 60
   const [agreements, contracts] = await Promise.all([listServiceAgreements(), listContractsForMonitoring()])
+  const access = await getAccessMap(session)
+  const canEditAgreements = atLeast(access.agreements, 'edit')
+  const canEditContracts = atLeast(access.contracts, 'edit')
 
   const items: Item[] = []
   for (const a of agreements) {
@@ -41,7 +53,7 @@ export default async function ValidityPage({ searchParams }: { searchParams: Pro
     const left = daysLeft(end)
     // Opzegmoment telt mee: een overeenkomst met 60 dagen opzegtermijn vraagt eerder aandacht.
     if (end && left !== null && left - a.noticeDays <= window) {
-      items.push({ key: `a-${a.id}`, kind: 'Overeenkomst', what: a.title, who: a.clientName, date: end, days: left, href: `/admin/agreements/${a.id}` })
+      items.push({ key: `a-${a.id}`, kind: 'Overeenkomst', what: a.title, who: a.clientName, date: end, days: left, href: `/admin/agreements/${a.id}`, agreement: a })
     }
   }
   for (const { contract, application } of contracts) {
@@ -50,11 +62,11 @@ export default async function ValidityPage({ searchParams }: { searchParams: Pro
     const href = `/admin/applications/${application.id}/contract`
     const endLeft = daysLeft(contract.endDate)
     if (contract.endDate && endLeft !== null && endLeft <= window) {
-      items.push({ key: `c-${contract.id}`, kind: 'Contract', what: application.positionApplied, who: name, date: contract.endDate, days: endLeft, href })
+      items.push({ key: `c-${contract.id}`, kind: 'Contract', what: application.positionApplied, who: name, date: contract.endDate, days: endLeft, href, contract, applicationId: application.id })
     }
     const badgeLeft = daysLeft(contract.badgeExpiryDate)
     if (contract.badgeExpiryDate && badgeLeft !== null && badgeLeft <= window) {
-      items.push({ key: `b-${contract.id}`, kind: 'RGM-badge', what: contract.badgeNumber ?? 'Badge', who: name, date: contract.badgeExpiryDate, days: badgeLeft, href })
+      items.push({ key: `b-${contract.id}`, kind: 'RGM-badge', what: contract.badgeNumber ?? 'Badge', who: name, date: contract.badgeExpiryDate, days: badgeLeft, href, contract, applicationId: application.id })
     }
   }
   items.sort((a, b) => a.days - b.days)
@@ -88,6 +100,7 @@ export default async function ValidityPage({ searchParams }: { searchParams: Pro
                 <TableHead>Wie</TableHead>
                 <TableHead>Datum</TableHead>
                 <TableHead>Wanneer</TableHead>
+                <TableHead className="text-right">Acties</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -104,6 +117,21 @@ export default async function ValidityPage({ searchParams }: { searchParams: Pro
                   <TableCell>{i.who}</TableCell>
                   <TableCell>{formatDate(i.date)}</TableCell>
                   <TableCell className={i.days < 0 ? 'font-medium text-destructive' : i.days <= 30 ? 'text-amber-600' : ''}>{describeDays(i.days)}</TableCell>
+                  <TableCell className="text-right">
+                    <span className="inline-flex gap-1">
+                      {i.agreement && canEditAgreements && <QuickAgreementEdit agreement={i.agreement} />}
+                      {i.contract && i.applicationId && canEditContracts && <QuickContractEdit contract={i.contract} applicationId={i.applicationId} name={i.who} />}
+                      <Button variant="ghost" size="icon-sm" title="Details" nativeButton={false} render={<Link href={i.agreement ? i.href : `/admin/applications/${i.applicationId}`} aria-label={`${i.what} bekijken`} />}>
+                        <Eye className="size-4" />
+                      </Button>
+                      {i.agreement && canEditAgreements && (
+                        <Button variant="ghost" size="icon-sm" title="Volledig bewerken" nativeButton={false} render={<Link href={`${i.href}#bewerken`} aria-label={`${i.what} bewerken`} />}>
+                          <Pencil className="size-4" />
+                        </Button>
+                      )}
+                      {i.contract && i.applicationId && canEditContracts && <ContractEditSheet contract={i.contract} applicationId={i.applicationId} name={i.who} />}
+                    </span>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

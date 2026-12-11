@@ -14,9 +14,32 @@ import { requireAccess } from '@/lib/access'
 import { logAuditEvent } from '@/lib/audit'
 import { uploadVacancyImage } from '@/lib/blob'
 import { slugify, EMPLOYMENT_TYPES } from '@/lib/seo'
+import type { ServiceResult } from '@/lib/service-result'
 import { clientVacancyRequests, jobCategories, vacancyPostings } from '../../drizzle/schema'
 
 const text = (v: FormDataEntryValue | null, max: number) => String(v ?? '').trim().slice(0, max) || null
+
+/** Snel publiceren of terugtrekken vanuit het overzicht: alleen aan/uit, startdatum en sluitingsdatum. */
+export async function quickUpdateVacancyPosting(requestId: string, formData: FormData): Promise<ServiceResult<null>> {
+  const session = await requireAccess('marketing', 'edit')
+  if (!/^[0-9a-f-]{36}$/i.test(requestId)) return { success: false, error: 'Vacature niet gevonden.' }
+  const closing = text(formData.get('closingDate'), 10)
+  const from = text(formData.get('publishFrom'), 10)
+  for (const d of [closing, from]) if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) return { success: false, error: 'Ongeldige datum.' }
+  if (closing && from && closing < from) return { success: false, error: 'De sluitingsdatum ligt voor de startdatum.' }
+  const [request] = await db.select({ id: clientVacancyRequests.id }).from(clientVacancyRequests).where(eq(clientVacancyRequests.id, requestId))
+  if (!request) return { success: false, error: 'Vacature niet gevonden.' }
+  const values = { published: formData.get('published') === 'on', publishFrom: from, closingDate: closing, updatedBy: session.userId, updatedAt: new Date() }
+  try {
+    await db.insert(vacancyPostings).values({ requestId, ...values }).onConflictDoUpdate({ target: vacancyPostings.requestId, set: values })
+    await logAuditEvent(session, 'vacancy_posting_saved', { entityType: 'client_vacancy_request', entityId: requestId, metadata: { published: values.published } })
+  } catch (error) {
+    console.error('[vacancy-postings.quick]', error)
+    return { success: false, error: 'Opslaan is niet gelukt.' }
+  }
+  for (const path of ['/admin/marketing', `/admin/client-requests/${requestId}`, '/vacatures', '/sitemap.xml', '/llms.txt', `/vacatures/${requestId}`]) revalidatePath(path)
+  return { success: true, data: null }
+}
 
 export async function saveVacancyPosting(requestId: string, formData: FormData): Promise<{ error?: string }> {
   const session = await requireAccess('marketing', 'edit')

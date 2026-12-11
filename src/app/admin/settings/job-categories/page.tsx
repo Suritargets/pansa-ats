@@ -1,4 +1,6 @@
-import { requireAccess } from '@/lib/access'
+import { getAccessMap, requireAccess } from '@/lib/access'
+import { atLeast } from '@/lib/access-areas'
+import { QuickJobCategoryEdit } from '@/components/admin/QuickMoreForms'
 import { listAllJobCategories } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { JobCategoryForm } from '@/components/admin/JobCategoryForm'
@@ -9,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 export default async function JobCategoriesSettingsPage() {
   const session = await requireAccess('settings', 'read')
   const jobCategories = await listAllJobCategories()
+  const canEdit = atLeast((await getAccessMap(session)).settings, 'edit')
 
   return (
     <AdminShell session={session}>
@@ -36,7 +39,10 @@ export default async function JobCategoriesSettingsPage() {
                     <Badge variant={jc.active ? 'default' : 'secondary'}>{jc.active ? 'Actief' : 'Inactief'}</Badge>
                   </TableCell>
                   <TableCell>
-                    <JobCategoryToggle id={jc.id} active={jc.active} />
+                    <span className="inline-flex items-center gap-1">
+                      {canEdit && <QuickJobCategoryEdit category={{ id: jc.id, name: jc.name, branche: jc.branche, level: jc.level, active: jc.active }} />}
+                      {canEdit && <JobCategoryToggle id={jc.id} active={jc.active} />}
+                    </span>
                   </TableCell>
                 </TableRow>
               ))}

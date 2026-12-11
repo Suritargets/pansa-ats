@@ -3,7 +3,9 @@
  * WAT:    Beheer van uitgaande webhook-endpoints — alleen super_admin.
  */
 
-import { requireAccess } from '@/lib/access'
+import { getAccessMap, requireAccess } from '@/lib/access'
+import { atLeast } from '@/lib/access-areas'
+import { QuickWebhookEdit } from '@/components/admin/QuickMoreForms'
 import { listWebhookEndpoints } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { WebhookForm } from '@/components/admin/WebhookForm'
@@ -21,6 +23,7 @@ const EVENT_LABELS: Record<WebhookEvent, string> = {
 export default async function WebhooksSettingsPage() {
   const session = await requireAccess('integrations', 'read')
   const webhooks = await listWebhookEndpoints()
+  const canEdit = atLeast((await getAccessMap(session)).integrations, 'edit')
 
   return (
     <AdminShell session={session}>
@@ -63,7 +66,10 @@ export default async function WebhooksSettingsPage() {
                     <Badge variant={wh.active ? 'default' : 'secondary'}>{wh.active ? 'Actief' : 'Inactief'}</Badge>
                   </TableCell>
                   <TableCell>
-                    <WebhookRowActions id={wh.id} active={wh.active} />
+                    <span className="inline-flex items-center gap-1">
+                      {canEdit && <QuickWebhookEdit webhook={{ id: wh.id, name: wh.name, url: wh.url, events: wh.events as string[], active: wh.active }} />}
+                      {canEdit && <WebhookRowActions id={wh.id} active={wh.active} />}
+                    </span>
                   </TableCell>
                 </TableRow>
               ))}

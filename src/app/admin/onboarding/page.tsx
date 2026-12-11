@@ -5,8 +5,10 @@
  */
 
 import Link from 'next/link'
-import { ArrowRight } from 'lucide-react'
-import { requireAccess } from '@/lib/access'
+import { Eye, Pencil } from 'lucide-react'
+import { getAccessMap, requireAccess } from '@/lib/access'
+import { atLeast } from '@/lib/access-areas'
+import { QuickStatusEdit } from '@/components/admin/QuickCrmForms'
 import { listOnboardingOverview } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { PageHeader } from '@/components/admin/PageHeader'
@@ -19,6 +21,9 @@ import { formatDate } from '@/lib/utils'
 export default async function OnboardingOverviewPage() {
   const session = await requireAccess('onboarding', 'read')
   const rows = await listOnboardingOverview()
+  const access = await getAccessMap(session)
+  const canEdit = atLeast(access.applications, 'edit')
+  const canEditCandidates = atLeast(access.candidates, 'edit')
 
   return (
     <AdminShell session={session}>
@@ -84,9 +89,17 @@ export default async function OnboardingOverviewPage() {
                     </p>
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button variant="ghost" size="icon-sm" nativeButton={false} render={<Link href={`/admin/applications/${row.id}`} aria-label={`Onboarding van ${name} openen`} />}>
-                      <ArrowRight className="size-4" />
-                    </Button>
+                    <span className="inline-flex gap-1">
+                      {canEdit && <QuickStatusEdit applicationId={row.id} name={name} status={row.status} />}
+                      <Button variant="ghost" size="icon-sm" title="Details" nativeButton={false} render={<Link href={`/admin/applications/${row.id}`} aria-label={`Onboarding van ${name} openen`} />}>
+                        <Eye className="size-4" />
+                      </Button>
+                      {canEditCandidates && (
+                        <Button variant="ghost" size="icon-sm" title="Kandidaat bewerken" nativeButton={false} render={<Link href={`/admin/candidates/${row.candidate.id}?bewerken=1`} aria-label={`${name} bewerken`} />}>
+                          <Pencil className="size-4" />
+                        </Button>
+                      )}
+                    </span>
                   </TableCell>
                 </TableRow>
               )

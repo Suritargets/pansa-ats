@@ -11,6 +11,7 @@ import { db } from '@/lib/db'
 import { requireAccess } from '@/lib/access'
 import { logAuditEvent } from '@/lib/audit'
 import { chatKbEntries } from '../../drizzle/schema'
+import type { ServiceResult } from '@/lib/service-result'
 
 export async function createChatKbEntry(formData: FormData): Promise<void> {
   const session = await requireAccess('integrations', 'edit')
@@ -170,4 +171,23 @@ export async function importHrStarterKnowledge(): Promise<void> {
   if (toAdd.length === 0 && toRefresh.length === 0) return
   await logAuditEvent(session, 'chat_kb_starter_imported', { entityType: 'chat_kb_entry', metadata: { added: toAdd.length, refreshed: toRefresh.length } })
   revalidatePath('/admin/settings/chat-kb')
+}
+
+/** Onderwerp, tekst, doelgroep en status van een kennisbank-item wijzigen. */
+export async function updateChatKbEntry(id: string, formData: FormData): Promise<ServiceResult<null>> {
+  const session = await requireAccess('integrations', 'edit')
+  const topic = String(formData.get('topic') ?? '').trim().slice(0, 200)
+  const content = String(formData.get('content') ?? '').trim().slice(0, 8000)
+  const audienceRaw = String(formData.get('audience') ?? 'public')
+  const audience = audienceRaw === 'hr' || audienceRaw === 'both' ? audienceRaw : 'public'
+  if (!topic || !content) return { success: false, error: 'Onderwerp en tekst zijn verplicht.' }
+  try {
+    await db.update(chatKbEntries).set({ topic, content, audience, active: formData.get('active') === 'on' }).where(eq(chatKbEntries.id, id))
+    await logAuditEvent(session, 'chat_kb_entry_updated', { entityType: 'chat_kb_entry', entityId: id, metadata: { topic, audience } })
+    revalidatePath('/admin/settings/chat-kb')
+    return { success: true, data: null }
+  } catch (error) {
+    console.error('[chat-kb.update]', error)
+    return { success: false, error: 'Opslaan is niet gelukt.' }
+  }
 }
