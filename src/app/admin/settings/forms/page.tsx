@@ -9,11 +9,9 @@ import { atLeast } from '@/lib/access-areas'
 import { listFormQuestions } from '@/services/form-answers'
 import {
   createFormQuestion,
-  deleteFormQuestion,
-  toggleFormQuestion,
-  updateFormQuestion,
 } from '@/services/form-questions'
 import { FIELD_TYPE_LABELS, FORM_LABELS, type FieldType, type FormKey, type FormQuestion } from '@/lib/form-questions'
+import { QuickFormQuestionEdit } from '@/components/admin/QuickSettingsForms'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -102,24 +100,12 @@ export default async function FormsSettingsPage() {
                         <Badge variant="outline">{FIELD_TYPE_LABELS[q.fieldType as FieldType] ?? q.fieldType}</Badge>
                         {q.required && <Badge variant="secondary">Verplicht</Badge>}
                         <Badge variant={q.active ? 'default' : 'secondary'}>{q.active ? 'Actief' : 'Uit'}</Badge>
+                        {canEdit && (
+                          <span className="ml-auto">
+                            <QuickFormQuestionEdit q={q} fieldTypes={FIELD_TYPE_LABELS} />
+                          </span>
+                        )}
                       </div>
-                      {canEdit && (
-                        <details className="mt-2">
-                          <summary className="cursor-pointer text-xs text-primary">Bewerken</summary>
-                          <form action={updateFormQuestion.bind(null, q.id)} className="mt-3 space-y-3">
-                            <QuestionFields form={form} q={q} prefix={`q-${q.id}`} />
-                            <div className="flex flex-wrap gap-2">
-                              <Button type="submit" size="sm">Opslaan</Button>
-                              <Button type="submit" size="sm" variant="outline" formAction={toggleFormQuestion.bind(null, q.id, !q.active)} formNoValidate>
-                                {q.active ? 'Uitzetten' : 'Aanzetten'}
-                              </Button>
-                              <Button type="submit" size="sm" variant="ghost" className="text-destructive" formAction={deleteFormQuestion.bind(null, q.id)} formNoValidate>
-                                Verwijderen
-                              </Button>
-                            </div>
-                          </form>
-                        </details>
-                      )}
                     </li>
                   ))}
                 </ol>

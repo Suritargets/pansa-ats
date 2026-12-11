@@ -8,8 +8,9 @@ import { getAccessMap, requireAccess } from '@/lib/access'
 import { atLeast } from '@/lib/access-areas'
 import { db, DB_MODE } from '@/lib/db'
 import { listOnboardingStepTemplates } from '@/services/queries'
-import { createOnboardingStep, deleteOnboardingStep, updateOnboardingStep } from '@/services/onboarding-steps'
+import { createOnboardingStep } from '@/services/onboarding-steps'
 import { onboardingProgress } from '../../../../../drizzle/schema'
+import { QuickOnboardingStepEdit } from '@/components/admin/QuickSettingsForms'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -49,32 +50,15 @@ export default async function OnboardingStepsSettingsPage() {
             const used = usage.get(step.id) ?? 0
             return (
               <li key={step.id} className="rounded-xl border border-border bg-card p-4">
-                <form action={updateOnboardingStep.bind(null, step.id)} className="grid gap-3 sm:grid-cols-[5rem_1fr]">
-                  <div className="space-y-1.5">
-                    <Label htmlFor={`o-${step.id}`}>Volgorde</Label>
-                    <Input id={`o-${step.id}`} name="stepOrder" type="number" defaultValue={step.stepOrder} disabled={!canEdit} />
+                <div className="flex items-start gap-3">
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground">{step.stepOrder}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-foreground">{step.title}</p>
+                    {step.description && <p className="mt-0.5 text-sm text-muted-foreground">{step.description}</p>}
+                    <p className="mt-1 text-xs text-muted-foreground">{used > 0 ? `In gebruik bij ${used} sollicitatie(s)` : 'Nog niet gebruikt'}</p>
                   </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor={`t-${step.id}`}>Titel</Label>
-                    <Input id={`t-${step.id}`} name="title" defaultValue={step.title} required disabled={!canEdit} />
-                  </div>
-                  <div className="space-y-1.5 sm:col-span-2">
-                    <Label htmlFor={`d-${step.id}`}>Uitleg (optioneel)</Label>
-                    <Textarea id={`d-${step.id}`} name="description" rows={2} defaultValue={step.description ?? ''} disabled={!canEdit} />
-                  </div>
-                  {canEdit && (
-                    <div className="flex items-center gap-2 sm:col-span-2">
-                      <Button type="submit" size="sm">Opslaan</Button>
-                      {used === 0 ? (
-                        <Button type="submit" size="sm" variant="ghost" className="text-destructive" formAction={deleteOnboardingStep.bind(null, step.id)} formNoValidate>
-                          Verwijderen
-                        </Button>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">In gebruik bij {used} sollicitatie(s), niet te verwijderen.</span>
-                      )}
-                    </div>
-                  )}
-                </form>
+                  {canEdit && <QuickOnboardingStepEdit step={step} used={used} />}
+                </div>
               </li>
             )
           })}

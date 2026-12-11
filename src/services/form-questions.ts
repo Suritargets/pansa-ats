@@ -9,6 +9,7 @@ import { revalidatePath } from 'next/cache'
 import { count, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { requireAccess } from '@/lib/access'
+import type { ServiceResult } from '@/lib/service-result'
 import { formQuestions } from '../../drizzle/schema'
 
 const FORMS = ['apply', 'staffing']
@@ -69,4 +70,31 @@ export async function deleteFormQuestion(id: string): Promise<void> {
   await requireAccess('settings', 'edit')
   await db.delete(formQuestions).where(eq(formQuestions.id, id)) // antwoorden blijven bewaard (label-kopie)
   refresh()
+}
+
+export async function quickUpdateFormQuestion(id: string, formData: FormData): Promise<ServiceResult<null>> {
+  await requireAccess('settings', 'edit')
+  const fields = readFields(formData)
+  if (!fields.label) return { success: false, error: 'Vul de vraag in.' }
+  if (fields.fieldType === 'select' && fields.options.length < 2) return { success: false, error: 'Een keuzelijst heeft minstens twee keuzes nodig.' }
+  try {
+    await db.update(formQuestions).set({ ...fields, active: formData.get('active') === 'on' }).where(eq(formQuestions.id, id))
+    refresh()
+    return { success: true, data: null }
+  } catch (error) {
+    console.error('[form-questions.quick]', error)
+    return { success: false, error: 'Opslaan is niet gelukt.' }
+  }
+}
+
+export async function quickDeleteFormQuestion(id: string): Promise<ServiceResult<null>> {
+  await requireAccess('settings', 'edit')
+  try {
+    await db.delete(formQuestions).where(eq(formQuestions.id, id)) // antwoorden blijven bewaard (label-kopie)
+    refresh()
+    return { success: true, data: null }
+  } catch (error) {
+    console.error('[form-questions.delete]', error)
+    return { success: false, error: 'Verwijderen is niet gelukt.' }
+  }
 }
