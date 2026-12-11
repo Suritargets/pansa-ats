@@ -6,6 +6,7 @@
  *         tekstalternatief (`aria-label` + sr-only tabel) zodat de cijfers ook zonder zicht leesbaar zijn.
  */
 
+import Link from 'next/link'
 import { cn } from '@/lib/utils'
 
 /** Lijntje met zacht gevuld vlak, in de huidige tekstkleur (`currentColor`). */
@@ -116,6 +117,8 @@ export interface DonutSlice {
   count: number
   /** CSS-kleur, bv. `var(--status-new)`. */
   color: string
+  /** Optioneel: maakt de legenda-regel een link (bv. naar de gefilterde lijst). */
+  href?: string
 }
 
 export function DonutChart({ slices, totalLabel = 'totaal' }: { slices: DonutSlice[]; totalLabel?: string }) {
@@ -167,15 +170,28 @@ export function DonutChart({ slices, totalLabel = 'totaal' }: { slices: DonutSli
       </svg>
 
       <ul className="min-w-0 flex-1 space-y-1.5 text-xs">
-        {slices.map((slice) => (
-          <li key={slice.key} className="flex items-center gap-3">
-            <span className="size-3.5 shrink-0 rounded-full" style={{ backgroundColor: slice.color }} />
-            <span className="flex-1 text-foreground">{slice.label}</span>
-            <span className="tabular-nums text-muted-foreground">
-              {total > 0 ? Math.round((slice.count / total) * 100) : 0}%
-            </span>
-          </li>
-        ))}
+        {slices.map((slice) => {
+          const inner = (
+            <>
+              <span className="size-3.5 shrink-0 rounded-full" style={{ backgroundColor: slice.color }} />
+              <span className="flex-1 text-foreground">{slice.label}</span>
+              <span className="tabular-nums text-muted-foreground">
+                {slice.count} · {total > 0 ? Math.round((slice.count / total) * 100) : 0}%
+              </span>
+            </>
+          )
+          return (
+            <li key={slice.key}>
+              {slice.href ? (
+                <Link href={slice.href} className="-mx-1.5 flex items-center gap-3 rounded-md px-1.5 py-0.5 hover:bg-muted">
+                  {inner}
+                </Link>
+              ) : (
+                <div className="flex items-center gap-3">{inner}</div>
+              )}
+            </li>
+          )
+        })}
       </ul>
     </div>
   )
@@ -198,13 +214,17 @@ export function MiniBars({ values, className }: { values: number[]; className?: 
 }
 
 /** Horizontale balkjes met label en aantal (bv. top functies). */
-export function HorizontalBars({ rows }: { rows: { label: string; value: number }[] }) {
+export function HorizontalBars({ rows }: { rows: { label: string; value: number; href?: string }[] }) {
   const max = Math.max(...rows.map((r) => r.value), 1)
   return (
     <ul className="space-y-2">
       {rows.map((row, i) => (
         <li key={row.label} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-sm">
-          <span className="truncate text-foreground">{row.label}</span>
+          {row.href ? (
+            <Link href={row.href} className="truncate text-foreground hover:text-primary hover:underline">{row.label}</Link>
+          ) : (
+            <span className="truncate text-foreground">{row.label}</span>
+          )}
           <span className="font-semibold tabular-nums text-foreground">{row.value}</span>
           <div className="col-span-2 h-2.5 overflow-hidden rounded-full bg-muted">
             <div

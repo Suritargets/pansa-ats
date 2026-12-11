@@ -9,7 +9,8 @@
 
 import Link from 'next/link'
 import { BarChart3, Building2, CalendarClock, ClipboardList, FileSignature, IdCard, Target, UserCheck, Users } from 'lucide-react'
-import { requireAccess } from '@/lib/access'
+import { getAccessMap, requireAccess } from '@/lib/access'
+import { atLeast } from '@/lib/access-areas'
 import { getDashboardOverview } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { BarChart, DonutChart, HorizontalBars, Sparkline } from '@/components/admin/charts'
@@ -37,6 +38,9 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   const { year } = await searchParams
   const data = await getDashboardOverview(year ? Number(year) : undefined)
   const { kpis, alerts } = data
+  const access = await getAccessMap(session)
+  // Links alleen als de medewerker het doelonderdeel mag openen.
+  const link = (area: 'applications' | 'clients' | 'candidates' | 'contracts', href: string) => (atLeast(access[area], 'read') ? href : undefined)
   const counts = Object.fromEntries(data.statusBreakdown.map((s) => [s.status, s.count])) as Partial<Record<ApplicationStatus, number>>
   const totalThisYear = data.applicationsPerMonth.reduce((a, b) => a + b, 0)
 
@@ -49,10 +53,10 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
       />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard icon={ClipboardList} value={kpis.applications.value} label="Totaal sollicitaties" trend={{ delta: kpis.applications.deltaPct, unit: '%' }} bars={kpis.applications.series} />
-        <KpiCard icon={UserCheck} value={kpis.placed.value} label="Actief geplaatst" trend={{ delta: kpis.placed.deltaPct, unit: '%' }} bars={kpis.placed.series} />
-        <KpiCard icon={Building2} value={kpis.clients.value} label="Clienten" trend={{ delta: kpis.clients.deltaPct, unit: '%' }} bars={kpis.clients.series} />
-        <KpiCard icon={Users} value={kpis.candidates.value} label="Kandidaten" trend={{ delta: kpis.candidates.deltaPct, unit: '%' }} bars={kpis.candidates.series} />
+        <KpiCard icon={ClipboardList} value={kpis.applications.value} label="Totaal sollicitaties" href={link('applications', '/admin/applications')} trend={{ delta: kpis.applications.deltaPct, unit: '%' }} bars={kpis.applications.series} />
+        <KpiCard icon={UserCheck} value={kpis.placed.value} label="Actief geplaatst" href={link('applications', '/admin/applications?status=active')} trend={{ delta: kpis.placed.deltaPct, unit: '%' }} bars={kpis.placed.series} />
+        <KpiCard icon={Building2} value={kpis.clients.value} label="Clienten" href={link('clients', '/admin/clients')} trend={{ delta: kpis.clients.deltaPct, unit: '%' }} bars={kpis.clients.series} />
+        <KpiCard icon={Users} value={kpis.candidates.value} label="Kandidaten" href={link('candidates', '/admin/candidates')} trend={{ delta: kpis.candidates.deltaPct, unit: '%' }} bars={kpis.candidates.series} />
       </div>
 
       <div className="mt-4 grid items-start gap-4 xl:grid-cols-[1.3fr_1fr_0.9fr]">
@@ -77,7 +81,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           </CardHeader>
           <CardContent className="flex flex-1 items-center">
             <DonutChart
-              slices={data.statusBreakdown.map((s) => ({ key: s.status, label: s.label, count: s.count, color: STATUS_COLORS[s.status] }))}
+              slices={data.statusBreakdown.map((s) => ({ key: s.status, label: s.label, count: s.count, color: STATUS_COLORS[s.status], href: link('applications', `/admin/applications?status=${s.status}`) }))}
               totalLabel="totaal"
             />
           </CardContent>
@@ -91,7 +95,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
             {data.topPositions.length === 0 ? (
               <p className="text-sm text-muted-foreground">Nog geen sollicitaties.</p>
             ) : (
-              <HorizontalBars rows={data.topPositions.map((p) => ({ label: p.position, value: p.count }))} />
+              <HorizontalBars rows={data.topPositions.map((p) => ({ label: p.position, value: p.count, href: link('applications', `/admin/applications?search=${encodeURIComponent(p.position)}`) }))} />
             )}
           </CardContent>
         </Card>
@@ -112,9 +116,9 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         </Link>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
-        <KpiCard icon={FileSignature} label="Contracten die aflopen" value={alerts.contractsEndingSoon} warn />
-        <KpiCard icon={IdCard} label="RGM-badges die vervallen" value={alerts.badgesExpiringSoon} warn />
-        <KpiCard icon={CalendarClock} label="Proeftijdevaluaties aan de beurt" value={alerts.probationEvaluationsDue} warn />
+        <KpiCard icon={FileSignature} label="Contracten die aflopen" href={link('contracts', '/admin/contracts')} value={alerts.contractsEndingSoon} warn />
+        <KpiCard icon={IdCard} label="RGM-badges die vervallen" href={link('contracts', '/admin/contracts')} value={alerts.badgesExpiringSoon} warn />
+        <KpiCard icon={CalendarClock} label="Proeftijdevaluaties aan de beurt" href={link('contracts', '/admin/contracts')} value={alerts.probationEvaluationsDue} warn />
       </div>
     </AdminShell>
   )
