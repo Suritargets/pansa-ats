@@ -315,8 +315,8 @@ function ProgressForm({
     const next = String(fd.get('status') ?? '') as TrainingProgressStatus
     if (!(next in PROGRESS_LABELS)) return { success: false, error: 'Kies een status.' }
     const raw = String(fd.get('score') ?? '').trim().replace(',', '.')
-    const value = raw === '' ? undefined : Number(raw)
-    if (value !== undefined && (!Number.isFinite(value) || value < 0 || value > 100)) return { success: false, error: 'Score moet tussen 0 en 100 liggen.' }
+    const value = raw === '' ? null : Number(raw)
+    if (value !== null && (!Number.isFinite(value) || value < 0 || value > 100)) return { success: false, error: 'Score moet tussen 0 en 100 liggen.' }
     const result = await setCandidateTrainingProgress(applicationId, trainingId, next, value)
     return result.error ? { success: false, error: result.error } : { success: true, data: null }
   }, onDone)

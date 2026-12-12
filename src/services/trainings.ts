@@ -33,7 +33,8 @@ export async function setCandidateTrainingProgress(
   applicationId: string,
   trainingId: string,
   status: TrainingProgressStatus,
-  score?: number
+  /** `undefined` = score niet meegegeven (laat een bestaande score ongewijzigd); `null` = score bewust wissen. */
+  score?: number | null
 ): Promise<{ error?: string }> {
   const session = await requireAccess('trainings', 'edit')
 
@@ -48,7 +49,7 @@ export async function setCandidateTrainingProgress(
       applicationId,
       trainingId,
       status,
-      score: score?.toString() ?? null,
+      score: score == null ? null : score.toString(),
       startedAt: status === 'in_progress' ? new Date() : null,
       completedAt: status === 'completed' ? new Date() : null,
     })
@@ -56,7 +57,8 @@ export async function setCandidateTrainingProgress(
       target: [candidateTrainingProgress.applicationId, candidateTrainingProgress.trainingId],
       set: {
         status,
-        score: score?.toString() ?? null,
+        // Alleen meenemen als er echt een waarde is meegegeven — anders blijft een bestaande score staan.
+        ...(score !== undefined ? { score: score === null ? null : score.toString() } : {}),
         startedAt: status === 'in_progress' ? new Date() : undefined,
         completedAt: status === 'completed' ? new Date() : null,
       },
