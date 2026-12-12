@@ -88,12 +88,17 @@ export async function updateProbationNotes(
   week: 4 | 8,
   notes: string
 ): Promise<void> {
-  await requireAccess('contracts', 'edit')
+  const session = await requireAccess('contracts', 'edit')
 
   await db
     .update(employmentContracts)
     .set(week === 4 ? { probationWeek4Notes: notes } : { probationWeek8Notes: notes })
-    .where(eq(employmentContracts.id, contractId))
+    .where(and(eq(employmentContracts.id, contractId), eq(employmentContracts.applicationId, applicationId)))
+  await logAuditEvent(session, 'contract_probation_notes_updated', {
+    entityType: 'contract',
+    entityId: contractId,
+    metadata: { applicationId, week },
+  })
 
   revalidatePath(`/admin/applications/${applicationId}`)
 }
@@ -107,17 +112,24 @@ const isoDate = (fd: FormData, key: string): string | null | 'invalid' => {
 
 /** Snel wijzigen vanuit het overzicht: status, einddatum en badge. Geen redirect. */
 export async function quickUpdateContract(contractId: string, applicationId: string, fd: FormData): Promise<ServiceResult<null>> {
-  await requireAccess('contracts', 'edit')
+  const session = await requireAccess('contracts', 'edit')
   const status = String(fd.get('status') ?? '') as ContractStatus
   if (!contractStatusEnum.enumValues.includes(status)) return { success: false, error: 'Kies een geldige status.' }
   const endDate = isoDate(fd, 'endDate')
   const badgeExpiryDate = isoDate(fd, 'badgeExpiryDate')
   if (endDate === 'invalid' || badgeExpiryDate === 'invalid') return { success: false, error: 'Een datum is ongeldig.' }
   try {
-    await db
+    const [updated] = await db
       .update(employmentContracts)
       .set({ status, endDate, badgeExpiryDate, badgeNumber: text(fd, 'badgeNumber', 50) })
-      .where(eq(employmentContracts.id, contractId))
+      .where(and(eq(employmentContracts.id, contractId), eq(employmentContracts.applicationId, applicationId)))
+      .returning({ id: employmentContracts.id })
+    if (!updated) return { success: false, error: 'Contract niet gevonden.' }
+    await logAuditEvent(session, 'contract_quick_updated', {
+      entityType: 'contract',
+      entityId: contractId,
+      metadata: { applicationId, status },
+    })
     revalidatePath('/admin/contracts')
     revalidatePath(`/admin/applications/${applicationId}`)
     return { success: true, data: null }
@@ -129,7 +141,7 @@ export async function quickUpdateContract(contractId: string, applicationId: str
 
 /** Alle velden van een contractstadium wijzigen (bankgegevens en proeftijdnotities blijven ongemoeid). */
 export async function updateContract(contractId: string, applicationId: string, fd: FormData): Promise<ServiceResult<null>> {
-  await requireAccess('contracts', 'edit')
+  const session = await requireAccess('contracts', 'edit')
   const stage = String(fd.get('stage') ?? '') as ContractStage
   const status = String(fd.get('status') ?? '') as ContractStatus
   if (!contractStageEnum.enumValues.includes(stage)) return { success: false, error: 'Kies een geldig stadium.' }
@@ -142,7 +154,7 @@ export async function updateContract(contractId: string, applicationId: string, 
   const wageRaw = String(fd.get('hourlyWage') ?? '').trim().replace(',', '.')
   if (wageRaw && !/^\d+(\.\d{1,2})?$/.test(wageRaw)) return { success: false, error: 'Uurloon is ongeldig (bijvoorbeeld 12.50).' }
   try {
-    await db
+    const [updated] = await db
       .update(employmentContracts)
       .set({
         stage,
@@ -156,7 +168,14 @@ export async function updateContract(contractId: string, applicationId: string, 
         jobLevel: text(fd, 'jobLevel'),
         projectLocation: text(fd, 'projectLocation'),
       })
-      .where(eq(employmentContracts.id, contractId))
+      .where(and(eq(employmentContracts.id, contractId), eq(employmentContracts.applicationId, applicationId)))
+      .returning({ id: employmentContracts.id })
+    if (!updated) return { success: false, error: 'Contract niet gevonden.' }
+    await logAuditEvent(session, 'contract_updated', {
+      entityType: 'contract',
+      entityId: contractId,
+      metadata: { applicationId, stage, status },
+    })
     revalidatePath('/admin/contracts')
     revalidatePath(`/admin/applications/${applicationId}`)
     return { success: true, data: null }
