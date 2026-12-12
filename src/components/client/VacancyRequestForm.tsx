@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 import { portalT, type PortalLang } from '@/lib/portal-i18n'
 
 const selectClasses =
-  'h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
+  'h-8 max-sm:h-10 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
 
 export function VacancyRequestForm({
   jobCategories,

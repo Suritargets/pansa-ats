@@ -45,7 +45,7 @@ const MARITAL_STATUS_LABELS: Record<string, string> = {
 const GENDER_LABELS: Record<string, string> = { man: 'Man', vrouw: 'Vrouw' }
 
 const selectClasses =
-  'h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
+  'h-8 max-sm:h-10 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
 
 const initialState: UpdateCandidateState = { success: false }
 
