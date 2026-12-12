@@ -111,6 +111,6 @@ Wil je de pijplijn of het proces zelf veranderen? Beschrijf het in je eigen woor
 ## 7. Bouwen en testen (schone kopie)
 
 De `node_modules` in deze map zijn Windows-modules en bevatten niet alles. Test daarom in een tijdelijke kopie:
-kopieer het project (zonder `node_modules`, `.next`, `.git`) naar een tijdelijke map, `npm ci`, dan
+kopieer het project (zonder `node_modules`, `.next`, `.git`, `.env*`, `.vercel`) naar een tijdelijke map, `npm ci`, dan
 `npx tsc --noEmit`, `npx eslint <gewijzigde map>` en `npx next build`. De bekende ontbrekende pakketten
 `xlsx` en `qrcode-generator` in de lokale map zijn geen echte fouten.
