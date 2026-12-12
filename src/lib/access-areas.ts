@@ -56,7 +56,22 @@ const NO_ADMIN_SETTINGS: Record<AreaKey, AccessLevel> = { ...ALL_EDIT, settings:
 export const ROLE_DEFAULTS: Record<string, Record<AreaKey, AccessLevel>> = {
   super_admin: ALL_EDIT,
   hr_staff: NO_ADMIN_SETTINGS,
-  recruiter: NO_ADMIN_SETTINGS,
+  // Recruiter: werving en selectie. Geen contracten/payroll, export, import, beheer of marketing; wie meer nodig
+  // heeft, krijgt dat via de regels per medewerker.
+  recruiter: {
+    ...(Object.fromEntries(AREA_KEYS.map((k) => [k, 'none'])) as Record<AreaKey, AccessLevel>),
+    dashboard: 'read',
+    reports: 'read',
+    candidates: 'edit',
+    clients: 'read',
+    validity: 'read',
+    applications: 'edit',
+    digitize: 'edit',
+    clientzone: 'read',
+    onboarding: 'edit',
+    trainings: 'read',
+    help: 'read',
+  },
   marketing: {
     ...(Object.fromEntries(AREA_KEYS.map((k) => [k, 'none'])) as Record<AreaKey, AccessLevel>),
     dashboard: 'read',
