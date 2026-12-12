@@ -701,6 +701,14 @@ export const onboardingStepTemplates = pgTable('onboarding_step_templates', {
   description: text('description'),
 })
 
+/** Stappen die optioneel zijn: ze tellen niet mee voor de voortgang. Eigen tabel zodat de gedeelde stappentabel ongewijzigd blijft. */
+export const onboardingOptionalSteps = pgTable('onboarding_optional_steps', {
+  stepTemplateId: uuid('step_template_id')
+    .primaryKey()
+    .references(() => onboardingStepTemplates.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
 export const onboardingProgress = pgTable(
   'onboarding_progress',
   {

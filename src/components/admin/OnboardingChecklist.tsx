@@ -35,15 +35,21 @@ export function OnboardingChecklist({
   applicationId,
   steps,
   progress,
+  optionalStepIds = [],
 }: {
   applicationId: string
   steps: OnboardingStepTemplate[]
   progress: OnboardingProgressRow[]
+  /** Optionele stappen: getoond met een label en niet meegeteld in de voortgang. */
+  optionalStepIds?: string[]
 }) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
   const statusByStep = new Map(progress.map((p) => [p.stepTemplateId, p.status]))
+  const optional = new Set(optionalStepIds)
+  const required = steps.filter((s) => !optional.has(s.id))
+  const requiredDone = required.filter((s) => statusByStep.get(s.id) === 'done').length
 
   function cycle(stepId: string, current: OnboardingStepStatus) {
     const order: OnboardingStepStatus[] = ['pending', 'in_progress', 'done', 'skipped']
@@ -55,6 +61,11 @@ export function OnboardingChecklist({
   }
 
   return (
+    <div className="space-y-3">
+    <p className="text-sm text-muted-foreground">
+      {requiredDone} van {required.length} verplichte stappen gereed
+      {optional.size > 0 && ` · ${optional.size} optioneel`}
+    </p>
     <ul className="space-y-2">
       {steps.map((step) => {
         const status = statusByStep.get(step.id) ?? 'pending'
@@ -71,12 +82,16 @@ export function OnboardingChecklist({
               )}
             >
               <Icon className={cn('size-4 shrink-0', status === 'done' && 'text-primary')} />
-              <span className="flex-1">{step.title}</span>
+              <span className="flex-1">
+                {step.title}
+                {optional.has(step.id) && <span className="ml-2 rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">Optioneel</span>}
+              </span>
               <span className="text-xs text-muted-foreground">{STATUS_LABELS[status]}</span>
             </button>
           </li>
         )
       })}
     </ul>
+    </div>
   )
 }

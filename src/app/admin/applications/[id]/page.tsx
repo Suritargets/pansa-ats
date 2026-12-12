@@ -19,6 +19,7 @@ import {
   listInterviewQuestions,
   listInterviews,
   listOnboardingProgress,
+  listOptionalOnboardingStepIds,
   listOnboardingStepTemplates,
   listReferenceChecks,
   listShareableClientsForApplication,
@@ -51,6 +52,7 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
     emergencyContacts,
     onboardingSteps,
     onboardingProgress,
+    optionalStepIds,
     shareableClients,
     shares,
     statusHistory,
@@ -66,6 +68,7 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
     listEmergencyContacts(application.candidateId),
     listOnboardingStepTemplates(application.companyId),
     listOnboardingProgress(id),
+    listOptionalOnboardingStepIds().then((s) => [...s]),
     listShareableClientsForApplication(id),
     listApplicationShares(id),
     listStatusHistory(id),
@@ -132,6 +135,7 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
         emergencyContacts={emergencyContacts}
         onboardingSteps={onboardingSteps}
         onboardingProgress={onboardingProgress}
+        optionalStepIds={optionalStepIds}
         shareableClients={shareableClients}
         shares={shares}
         clientLanguages={clientLanguages}

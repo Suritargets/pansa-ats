@@ -33,6 +33,7 @@ import {
   interviews,
   jobCategories,
   mailOutbox,
+  onboardingOptionalSteps,
   onboardingProgress,
   onboardingStepTemplates,
   payrollExportBatches,
@@ -664,6 +665,19 @@ export async function listOnboardingStepTemplates(companyId?: string) {
   )
 }
 
+/** Id's van optionele onboarding-stappen. Bestaat de tabel nog niet (migratie 0025), dan is geen enkele stap optioneel. */
+export async function listOptionalOnboardingStepIds(): Promise<Set<string>> {
+  return guarded<Set<string>>(new Set(), async () => {
+    try {
+      const rows = await db.select({ id: onboardingOptionalSteps.stepTemplateId }).from(onboardingOptionalSteps)
+      return new Set(rows.map((r) => r.id))
+    } catch (error) {
+      if (!/42P01|does not exist/i.test(String(error) + String((error as { cause?: unknown })?.cause ?? ''))) throw error
+      return new Set()
+    }
+  })
+}
+
 export async function listOnboardingProgress(applicationId: string) {
   return guarded<(typeof onboardingProgress.$inferSelect & { step: typeof onboardingStepTemplates.$inferSelect })[]>(
     [],
@@ -682,7 +696,10 @@ export async function listOnboardingProgress(applicationId: string) {
 
 export async function listOnboardingOverview() {
   return guarded<(ApplicationWithCandidate & { doneSteps: number; totalSteps: number })[]>([], async () => {
-    const templates = await db.select({ companyId: onboardingStepTemplates.companyId }).from(onboardingStepTemplates)
+    const optional = await listOptionalOnboardingStepIds()
+    const templates = (await db.select({ id: onboardingStepTemplates.id, companyId: onboardingStepTemplates.companyId }).from(onboardingStepTemplates)).filter(
+      (t) => !optional.has(t.id)
+    )
 
     const apps = await db
       .select({ application: applications, candidate: candidates, company: companies })
@@ -693,11 +710,12 @@ export async function listOnboardingOverview() {
       .orderBy(desc(applications.updatedAt))
 
     const progressCounts = await db
-      .select({ applicationId: onboardingProgress.applicationId, value: count() })
+      .select({ applicationId: onboardingProgress.applicationId, stepId: onboardingProgress.stepTemplateId })
       .from(onboardingProgress)
       .where(eq(onboardingProgress.status, 'done'))
-      .groupBy(onboardingProgress.applicationId)
-    const doneMap = new Map(progressCounts.map((p) => [p.applicationId, p.value]))
+    // Alleen verplichte stappen tellen mee voor de voortgang.
+    const doneMap = new Map<string, number>()
+    for (const p of progressCounts) if (!optional.has(p.stepId)) doneMap.set(p.applicationId, (doneMap.get(p.applicationId) ?? 0) + 1)
 
     return apps.map(({ application, candidate, company }) => ({
       ...application,

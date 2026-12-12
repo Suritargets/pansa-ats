@@ -13,7 +13,7 @@ import { count, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { requireAccess } from '@/lib/access'
 import type { ServiceResult } from '@/lib/service-result'
-import { onboardingProgress, onboardingStepTemplates } from '../../drizzle/schema'
+import { onboardingOptionalSteps, onboardingProgress, onboardingStepTemplates } from '../../drizzle/schema'
 
 function readFields(formData: FormData) {
   return {
@@ -77,5 +77,21 @@ export async function quickDeleteOnboardingStep(id: string): Promise<ServiceResu
   } catch (error) {
     console.error('[onboarding-steps.delete]', error)
     return { success: false, error: 'Verwijderen is niet gelukt.' }
+  }
+}
+
+/** Zet een stap op optioneel (telt niet mee voor de voortgang) of weer op verplicht. */
+export async function setOnboardingStepOptional(id: string, optional: boolean): Promise<ServiceResult<null>> {
+  await requireAccess('settings', 'edit')
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return { success: false, error: 'Ongeldige stap.' }
+  try {
+    if (optional) await db.insert(onboardingOptionalSteps).values({ stepTemplateId: id }).onConflictDoNothing()
+    else await db.delete(onboardingOptionalSteps).where(eq(onboardingOptionalSteps.stepTemplateId, id))
+    refresh()
+    revalidatePath('/admin/applications/[id]', 'page')
+    return { success: true, data: null }
+  } catch (error) {
+    console.error('[onboarding-steps.optional]', error)
+    return { success: false, error: 'Opslaan is niet gelukt. Is migratie 0025 toegepast?' }
   }
 }

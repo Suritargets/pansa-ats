@@ -89,6 +89,7 @@ export function ProfileSketch({
   emergencyContacts,
   onboardingSteps,
   onboardingProgress,
+  optionalStepIds,
   shareableClients,
   shares,
   clientLanguages,
@@ -111,6 +112,7 @@ export function ProfileSketch({
   emergencyContacts: EmergencyContact[]
   onboardingSteps: OnboardingStepTemplate[]
   onboardingProgress: OnboardingProgressRow[]
+  optionalStepIds?: string[]
   shareableClients: Client[]
   shares: (ClientCandidateShareRow & { client: Client })[]
   clientLanguages: Record<string, string[]>
@@ -502,7 +504,7 @@ export function ProfileSketch({
             {onboardingSteps.length === 0 ? (
               <p className="text-sm text-muted-foreground">Geen onboarding-stappen ingesteld.</p>
             ) : (
-              <OnboardingChecklist applicationId={application.id} steps={onboardingSteps} progress={onboardingProgress} />
+              <OnboardingChecklist applicationId={application.id} steps={onboardingSteps} progress={onboardingProgress} optionalStepIds={optionalStepIds} />
             )}
           </TabsContent>
 
