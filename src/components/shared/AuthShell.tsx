@@ -39,7 +39,7 @@ export function AuthShell({
         <h1 className="font-sans text-3xl font-black italic drop-shadow-[0_1px_3px_rgba(0,0,0,.6)]">{title}</h1>
         {subtitle && <p className="mt-1 mb-5 text-white drop-shadow-[0_1px_3px_rgba(0,0,0,.7)]">{subtitle}</p>}
 
-        <div className="mt-5 rounded-2xl bg-white p-5 text-[#10150f] shadow-xl">{children}</div>
+        <div className="mt-5 clip-tech bg-white p-5 text-[#10150f] shadow-xl">{children}</div>
 
         {footer && <div className="mt-6 flex flex-col items-center gap-2 text-sm text-white drop-shadow-[0_1px_3px_rgba(0,0,0,.7)]">{footer}</div>}
       </div>

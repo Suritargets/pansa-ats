@@ -104,9 +104,8 @@ async function main() {
   }
 
   console.log('Onboarding-stappen zaaien...')
-  // Upsert op titel (globale stappen: companyId = null): nieuwe stappen uit een nieuwere procesversie
-  // worden ook in een bestaande database toegevoegd; bestaande stappen houden hun id (en dus de
-  // voortgang die al op die stap is vastgelegd) en krijgen alleen een bijgewerkte volgorde/omschrijving.
+  // Alleen zaaien in een lege tabel (globale stappen: companyId = null). Nieuwe stappen uit een nieuwere
+  // procesversie worden in een bestaande database via Instellingen → Onboarding-stappen toegevoegd.
   const existingSteps = await db
     .select()
     .from(schema.onboardingStepTemplates)

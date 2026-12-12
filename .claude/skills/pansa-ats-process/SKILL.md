@@ -116,8 +116,10 @@ that seed list with a `branche`/`level` classification, matching the existing sc
 ## Onboarding checklist
 
 `onboarding_step_templates` is seeded from `src/constants/onboarding-steps.ts` (aanstellingsprocedure +
-induction sheet + basisgegevens). The seed **upserts on title** — never go back to "only when the table
-is empty", or existing databases never receive steps from a newer process version. Leave requirement noted
+induction sheet + basisgegevens). The seed only fills an **empty** table: once steps exist they are
+managed in the app (Instellingen → Onboarding-stappen), and re-seeding would bring back renamed or deleted steps.
+Steps from a newer process version therefore reach an existing database by adding them in the app (or a one-off
+reviewed insert) — update `onboarding-steps.ts` as well so new databases get them. Leave requirement noted
 in the source doc: 12 leave days/year, +2/year up to a max of 18.
 
 ## Roles (real-world → `user_role` enum)

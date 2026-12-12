@@ -163,7 +163,7 @@ export function buildDossierIndex(input: DossierInput): DossierItem[] {
       date: latest(inductionDone.map((s) => progressByStep.get(s.id)?.completedAt ?? null)),
       hint: inductionSteps.length
         ? `${inductionDone.length} van ${inductionSteps.length} inducties afgerond`
-        : 'Inductie-stappen ontbreken — draai `npm run db:seed`',
+        : 'Inductie-stappen ontbreken — voeg ze toe via Instellingen → Onboarding-stappen',
     },
     {
       no: '7',
