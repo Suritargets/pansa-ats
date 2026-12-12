@@ -17,12 +17,15 @@ export async function updateOwnContactInfo(formData: FormData): Promise<void> {
   const session = await requireSession(['candidate'], '/candidate')
   if (!session.candidateId) redirect('/candidate')
 
+  const email = String(formData.get('email') ?? '').trim().slice(0, 200)
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) redirect('/candidate/profile?error=email')
+
   await db
     .update(candidates)
     .set({
-      phone: String(formData.get('phone') ?? '').trim() || null,
-      email: String(formData.get('email') ?? '').trim() || null,
-      address: String(formData.get('address') ?? '').trim() || null,
+      phone: String(formData.get('phone') ?? '').trim().slice(0, 50) || null,
+      email: email || null,
+      address: String(formData.get('address') ?? '').trim().slice(0, 500) || null,
       updatedAt: new Date(),
     })
     .where(eq(candidates.id, session.candidateId))

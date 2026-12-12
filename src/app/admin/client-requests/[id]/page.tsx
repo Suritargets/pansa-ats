@@ -115,6 +115,7 @@ export default async function VacancyAdminDetailPage({ params }: { params: Promi
             </CardContent>
           </Card>
 
+          {canSeeRequests && (
           <Card>
             <CardHeader>
               <CardTitle>Aanvraag van de client</CardTitle>
@@ -136,6 +137,7 @@ export default async function VacancyAdminDetailPage({ params }: { params: Promi
               )}
             </CardContent>
           </Card>
+          )}
         </div>
       </div>
     </AdminShell>

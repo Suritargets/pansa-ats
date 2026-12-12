@@ -8,7 +8,7 @@
  */
 
 import { revalidatePath } from 'next/cache'
-import { desc, eq } from 'drizzle-orm'
+import { and, desc, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { requireAccess } from '@/lib/access'
 import { logAuditEvent } from '@/lib/audit'
@@ -53,7 +53,9 @@ export async function addEmergencyContact(
 
 export async function removeEmergencyContact(id: string, applicationId: string): Promise<void> {
   await requireAccess('candidates', 'edit')
-  await db.delete(emergencyContacts).where(eq(emergencyContacts.id, id))
+  const [application] = await db.select({ candidateId: applications.candidateId }).from(applications).where(eq(applications.id, applicationId)).limit(1)
+  if (!application) return
+  await db.delete(emergencyContacts).where(and(eq(emergencyContacts.id, id), eq(emergencyContacts.candidateId, application.candidateId)))
   revalidatePath(`/admin/applications/${applicationId}`)
 }
 

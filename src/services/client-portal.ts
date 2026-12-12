@@ -72,7 +72,7 @@ export async function submitClientFeedback(applicationId: string, feedback: stri
 
   await db
     .update(clientCandidateShares)
-    .set({ clientFeedback: feedback })
+    .set({ clientFeedback: feedback.trim().slice(0, 4000) })
     .where(
       and(eq(clientCandidateShares.applicationId, applicationId), eq(clientCandidateShares.clientId, session.clientId))
     )
@@ -88,6 +88,8 @@ function parseJobScope(raw: FormDataEntryValue | null): JobScopeEntry[] {
     return parsed
       .filter((entry): entry is JobScopeEntry => typeof entry?.category === 'string' && typeof entry?.requirement === 'string')
       .filter((entry) => entry.category.trim() && entry.requirement.trim())
+      .slice(0, 50)
+      .map((entry) => ({ ...entry, category: entry.category.slice(0, 200), requirement: entry.requirement.slice(0, 1000) }))
   } catch {
     return []
   }
@@ -99,9 +101,10 @@ export async function createVacancyRequest(formData: FormData): Promise<void> {
   const session = await requireSession(['client'], '/client')
   if (!session.clientId) redirect('/client')
 
-  const jobCategoryId = String(formData.get('jobCategoryId') ?? '').trim() || null
-  const quantity = Number(formData.get('quantity') ?? 1) || 1
-  const notes = String(formData.get('notes') ?? '').trim() || null
+  const rawCategory = String(formData.get('jobCategoryId') ?? '').trim()
+  const jobCategoryId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawCategory) ? rawCategory : null
+  const quantity = Math.min(999, Math.max(1, Math.trunc(Number(formData.get('quantity') ?? 1)) || 1))
+  const notes = String(formData.get('notes') ?? '').trim().slice(0, 4000) || null
   const referenceNumber = String(formData.get('referenceNumber') ?? '').trim().slice(0, 100) || null
   const jobScope = parseJobScope(formData.get('jobScope'))
 

@@ -24,11 +24,11 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { DOCUMENT_LABELS } from '@/lib/dossier'
 import { formatDate } from '@/lib/utils'
 
-export default async function CandidateProfilePage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
+export default async function CandidateProfilePage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   const session = await requireSession(['candidate'], '/candidate')
   if (!session.candidateId) redirect('/candidate')
 
-  const { saved } = await searchParams
+  const { saved, error } = await searchParams
   const [candidate, documents, applications] = await Promise.all([
     getCandidateById(session.candidateId),
     listDocumentsForCandidate(session.candidateId),
@@ -81,6 +81,12 @@ export default async function CandidateProfilePage({ searchParams }: { searchPar
           </Button>
         </form>
       </details>
+
+      {error === 'email' && (
+        <Alert variant="destructive" className="mt-4">
+          <AlertDescription>Dit e-mailadres is niet geldig. Je gegevens zijn niet gewijzigd.</AlertDescription>
+        </Alert>
+      )}
 
       {saved === '1' && (
         <Alert className="mt-4">

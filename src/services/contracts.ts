@@ -8,7 +8,8 @@
  */
 
 import { revalidatePath } from 'next/cache'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
+import { logAuditEvent } from '@/lib/audit'
 import { db } from '@/lib/db'
 import { requireAccess } from '@/lib/access'
 import { employmentContracts, contractStageEnum, contractStatusEnum, type ContractStage, type ContractStatus } from '../../drizzle/schema'
@@ -58,9 +59,24 @@ export async function setContractStatus(
   applicationId: string,
   status: ContractStatus
 ): Promise<void> {
-  await requireAccess('contracts', 'edit')
+  const session = await requireAccess('contracts', 'edit')
 
-  await db.update(employmentContracts).set({ status }).where(eq(employmentContracts.id, contractId))
+  const [current] = await db
+    .select({ status: employmentContracts.status })
+    .from(employmentContracts)
+    .where(and(eq(employmentContracts.id, contractId), eq(employmentContracts.applicationId, applicationId)))
+    .limit(1)
+  if (!current) return
+
+  await db
+    .update(employmentContracts)
+    .set({ status })
+    .where(and(eq(employmentContracts.id, contractId), eq(employmentContracts.applicationId, applicationId)))
+  await logAuditEvent(session, 'contract_status_changed', {
+    entityType: 'contract',
+    entityId: contractId,
+    metadata: { applicationId, from: current.status, to: status },
+  })
 
   revalidatePath(`/admin/applications/${applicationId}`)
   revalidatePath('/admin/contracts')
