@@ -151,6 +151,7 @@ export function ReferenceChecksList({ checks, applicationId }: { checks: Referen
   }
 
   function remove(id: string) {
+    if (!window.confirm('Deze referentiecheck verwijderen?')) return
     startTransition(async () => {
       await deleteReferenceCheck(id, applicationId)
       router.refresh()

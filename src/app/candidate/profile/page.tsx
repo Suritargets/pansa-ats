@@ -59,7 +59,7 @@ export default async function CandidateProfilePage({ searchParams }: { searchPar
       </ul>
 
       <details className="group mt-5 rounded-xl bg-black/5 open:bg-black/[0.03]">
-        <summary className="flex cursor-pointer list-none items-center justify-center gap-2 rounded-xl bg-black/5 px-4 py-3 text-sm font-semibold marker:content-none hover:bg-black/10">
+        <summary className="flex cursor-pointer list-none items-center justify-center gap-2 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-black/40 bg-black/5 px-4 py-3 text-sm font-semibold marker:content-none hover:bg-black/10">
           <Pencil className="size-4" />
           Profiel bewerken
         </summary>

@@ -56,6 +56,7 @@ export function EmergencyContactsCard({
   }
 
   function remove(id: string) {
+    if (!window.confirm('Dit noodcontact verwijderen?')) return
     startTransition(async () => {
       await removeEmergencyContact(id, applicationId)
       router.refresh()

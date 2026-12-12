@@ -154,7 +154,7 @@ export function AiTestChat({ defaultAssistant = 'hr' }: { defaultAssistant?: Ass
         <div ref={endRef} />
       </div>
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
       <form
         className="flex items-end gap-2"

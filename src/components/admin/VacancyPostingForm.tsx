@@ -135,7 +135,7 @@ export function VacancyPostingForm({ requestId, defaults }: { requestId: string;
         <Button type="submit" disabled={isPending}>
           {isPending ? 'Opslaan…' : 'Opslaan'}
         </Button>
-        {message && <span className={message.ok ? 'text-sm text-green-700' : 'text-sm text-destructive'}>{message.text}</span>}
+        {message && <span role={message.ok ? 'status' : 'alert'} className={message.ok ? 'text-sm text-green-700' : 'text-sm text-destructive'}>{message.text}</span>}
       </div>
     </form>
   )

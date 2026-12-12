@@ -26,7 +26,7 @@ export function MailRowActions({ id }: { id: string }) {
       >
         {isPending ? 'Bezig...' : 'Opnieuw proberen'}
       </Button>
-      {error && <span className="max-w-48 text-right text-xs text-destructive">{error}</span>}
+      {error && <span role="alert" className="max-w-48 text-right text-xs text-destructive">{error}</span>}
     </div>
   )
 }

@@ -8,7 +8,7 @@
  */
 
 import Link from 'next/link'
-import { BarChart3, Building2, CalendarClock, ClipboardList, FileSignature, IdCard, Target, UserCheck, Users } from 'lucide-react'
+import { BarChart3, Building2, CalendarClock, ClipboardList, Hourglass, FileSignature, IdCard, Target, UserCheck, Users } from 'lucide-react'
 import { getAccessMap, requireAccess } from '@/lib/access'
 import { atLeast } from '@/lib/access-areas'
 import { getDashboardOverview } from '@/services/queries'
@@ -115,10 +115,11 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           Naar contracten &amp; badges
         </Link>
       </div>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard icon={FileSignature} label="Contracten die aflopen" href={link('contracts', '/admin/contracts')} value={alerts.contractsEndingSoon} warn />
         <KpiCard icon={IdCard} label="RGM-badges die vervallen" href={link('contracts', '/admin/contracts')} value={alerts.badgesExpiringSoon} warn />
         <KpiCard icon={CalendarClock} label="Proeftijdevaluaties aan de beurt" href={link('contracts', '/admin/contracts')} value={alerts.probationEvaluationsDue} warn />
+        <KpiCard icon={Hourglass} label="Sollicitaties stilstaand >14 dagen" href={link('applications', '/admin/applications')} value={alerts.stalledApplications} warn />
       </div>
     </AdminShell>
   )

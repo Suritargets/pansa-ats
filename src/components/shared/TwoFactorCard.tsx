@@ -125,7 +125,7 @@ export function TwoFactorCard({ enabled }: { enabled: boolean }) {
             Uitzetten
           </Button>
           <details className="w-full">
-            <summary className="cursor-pointer text-sm text-muted-foreground">Nieuwe herstelcodes maken</summary>
+            <summary className="cursor-pointer rounded text-sm text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50">Nieuwe herstelcodes maken</summary>
             <form action={regenerate} className="mt-2 flex items-end gap-2">
               <div className="space-y-1.5">
                 <Label htmlFor="regen-code">Code uit de app</Label>

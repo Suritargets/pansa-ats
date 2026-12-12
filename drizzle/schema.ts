@@ -1128,7 +1128,7 @@ export const vacancyPostings = pgTable('vacancy_postings', {
   employmentType: text('employment_type').notNull().default('FULL_TIME'), // schema.org: FULL_TIME | PART_TIME | CONTRACTOR | TEMPORARY
   noindex: boolean('noindex').notNull().default(false),
   imagePath: text('image_path'), // pad in de private blob store
-  published: boolean('published').notNull().default(true),
+  published: boolean('published').notNull().default(false),
   updatedBy: uuid('updated_by').references(() => profiles.id),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })

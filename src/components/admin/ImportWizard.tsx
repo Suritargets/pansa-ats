@@ -211,7 +211,7 @@ export function ImportWizard() {
             ))}
           </div>
           {missingRequired.length > 0 && (
-            <p className="text-sm text-destructive">Koppel nog: {missingRequired.map((f) => f.label).join(', ')}</p>
+            <p role="alert" className="text-sm text-destructive">Koppel nog: {missingRequired.map((f) => f.label).join(', ')}</p>
           )}
           <div className="flex gap-2">
             <Button variant="ghost" onClick={restart}>

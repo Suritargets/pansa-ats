@@ -905,13 +905,15 @@ export async function getDashboardStats(): Promise<DashboardStats> {
 
 export interface ReportingStats {
   funnel: { status: ApplicationStatus; label: string; reached: number }[]
+  /** Uitval per fase: unieke sollicitaties die vanuit deze fase zijn afgewezen of ingetrokken. */
+  dropoutByStage: { status: ApplicationStatus; label: string; reached: number; rejected: number; withdrawn: number; dropoutPct: number }[]
   avgTimeInStageDays: { status: ApplicationStatus; label: string; avgDays: number; sampleSize: number }[]
 }
 
 const FUNNEL_ORDER: ApplicationStatus[] = ['new', 'in_review', 'shortlisted', 'interview', 'offer', 'onboarding', 'active']
 
 export async function getReportingStats(): Promise<ReportingStats> {
-  return guarded<ReportingStats>({ funnel: [], avgTimeInStageDays: [] }, async () => {
+  return guarded<ReportingStats>({ funnel: [], dropoutByStage: [], avgTimeInStageDays: [] }, async () => {
     const reachedRows = await db
       // Unieke sollicitaties per fase: een stap terug en weer vooruit telt niet dubbel.
       .select({ status: applicationStatusHistory.toStatus, value: countDistinct(applicationStatusHistory.applicationId) })
@@ -933,6 +935,7 @@ export async function getReportingStats(): Promise<ReportingStats> {
     const historyRows = await db
       .select({
         applicationId: applicationStatusHistory.applicationId,
+        fromStatus: applicationStatusHistory.fromStatus,
         toStatus: applicationStatusHistory.toStatus,
         createdAt: applicationStatusHistory.createdAt,
       })
@@ -972,7 +975,94 @@ export async function getReportingStats(): Promise<ReportingStats> {
       return { status, label: APPLICATION_STATUS_LABELS[status], avgDays, sampleSize: durations.length }
     })
 
-    return { funnel, avgTimeInStageDays }
+    // Uitval: per sollicitatie telt alleen de laatste overgang naar afgewezen/ingetrokken, met de fase waaruit dat gebeurde.
+    const lastDropout = new Map<string, { from: ApplicationStatus; to: ApplicationStatus }>()
+    for (const row of historyRows) {
+      if ((row.toStatus === 'rejected' || row.toStatus === 'withdrawn') && row.fromStatus) {
+        lastDropout.set(row.applicationId, { from: row.fromStatus, to: row.toStatus })
+      }
+    }
+    const dropoutCounts = new Map<ApplicationStatus, { rejected: number; withdrawn: number }>()
+    for (const { from, to } of lastDropout.values()) {
+      const entry = dropoutCounts.get(from) ?? { rejected: 0, withdrawn: 0 }
+      if (to === 'rejected') entry.rejected += 1
+      else entry.withdrawn += 1
+      dropoutCounts.set(from, entry)
+    }
+    const dropoutByStage = FUNNEL_ORDER.filter((s) => s !== 'active').map((status) => {
+      const { rejected, withdrawn } = dropoutCounts.get(status) ?? { rejected: 0, withdrawn: 0 }
+      const reached = reachedByStatus[status] ?? 0
+      return {
+        status,
+        label: APPLICATION_STATUS_LABELS[status],
+        reached,
+        rejected,
+        withdrawn,
+        dropoutPct: reached > 0 ? Math.round(((rejected + withdrawn) / reached) * 100) : 0,
+      }
+    })
+
+    return { funnel, dropoutByStage, avgTimeInStageDays }
+  })
+}
+
+// --- Stilstaande sollicitaties: open status zonder statuswijziging ---
+
+export const STALLED_DAYS = 14
+/** Open = nog in behandeling: niet geplaatst (active) en niet uitgevallen. */
+const OPEN_APPLICATION_STATUSES: ApplicationStatus[] = ['new', 'in_review', 'shortlisted', 'interview', 'offer', 'onboarding']
+
+export interface StalledApplication {
+  id: string
+  candidateName: string
+  position: string
+  status: ApplicationStatus
+  statusLabel: string
+  daysStalled: number
+}
+
+/** Alle stilstaande sollicitaties, oudste eerst. Laatste wijziging = laatste historieregel, anders indiendatum. */
+async function listStalledApplications(): Promise<StalledApplication[]> {
+  const [apps, lastChanges] = await Promise.all([
+    db
+      .select({
+        id: applications.id,
+        status: applications.status,
+        position: applications.positionApplied,
+        createdAt: applications.createdAt,
+        firstName: candidates.firstName,
+        lastName: candidates.lastName,
+      })
+      .from(applications)
+      .innerJoin(candidates, eq(applications.candidateId, candidates.id))
+      .where(inArray(applications.status, OPEN_APPLICATION_STATUSES)),
+    db
+      .select({ applicationId: applicationStatusHistory.applicationId, last: sql<Date | string>`max(${applicationStatusHistory.createdAt})` })
+      .from(applicationStatusHistory)
+      .groupBy(applicationStatusHistory.applicationId),
+  ])
+  const lastByApp = new Map(lastChanges.map((r) => [r.applicationId, new Date(r.last)]))
+  const now = Date.now()
+  return apps
+    .map((a) => {
+      const since = lastByApp.get(a.id) ?? a.createdAt
+      return {
+        id: a.id,
+        candidateName: `${a.firstName} ${a.lastName}`.trim(),
+        position: a.position,
+        status: a.status,
+        statusLabel: APPLICATION_STATUS_LABELS[a.status],
+        daysStalled: Math.floor((now - since.getTime()) / 86_400_000),
+      }
+    })
+    .filter((a) => a.daysStalled > STALLED_DAYS)
+    .sort((a, b) => b.daysStalled - a.daysStalled)
+}
+
+export async function getStalledApplications(limit = 10): Promise<{ total: number; items: StalledApplication[] }> {
+  return guarded<{ total: number; items: StalledApplication[] }>({ total: 0, items: [] }, async () => {
+    const all = await listStalledApplications()
+    return { total: all.length, items: all.slice(0, limit) }
   })
 }
 
@@ -1225,7 +1315,7 @@ export interface DashboardOverview {
   applicationsPerMonth: number[]
   statusBreakdown: { status: ApplicationStatus; label: string; count: number }[]
   topPositions: { position: string; count: number }[]
-  alerts: { contractsEndingSoon: number; badgesExpiringSoon: number; probationEvaluationsDue: number }
+  alerts: { contractsEndingSoon: number; badgesExpiringSoon: number; probationEvaluationsDue: number; stalledApplications: number }
 }
 
 const DASHBOARD_STATUSES: ApplicationStatus[] = ['new', 'in_review', 'shortlisted', 'interview', 'offer', 'onboarding', 'active', 'rejected']
@@ -1242,10 +1332,10 @@ export async function getDashboardOverview(requestedYear?: number): Promise<Dash
       applicationsPerMonth: Array(12).fill(0),
       statusBreakdown: DASHBOARD_STATUSES.map((status) => ({ status, label: APPLICATION_STATUS_LABELS[status], count: 0 })),
       topPositions: [],
-      alerts: { contractsEndingSoon: 0, badgesExpiringSoon: 0, probationEvaluationsDue: 0 },
+      alerts: { contractsEndingSoon: 0, badgesExpiringSoon: 0, probationEvaluationsDue: 0, stalledApplications: 0 },
     },
     async () => {
-      const [appRows, candidateRows, clientRows, activeHistory, running] = await Promise.all([
+      const [appRows, candidateRows, clientRows, activeHistory, running, stalled] = await Promise.all([
         db
           .select({ createdAt: applications.createdAt, status: applications.status, position: applications.positionApplied })
           .from(applications),
@@ -1257,6 +1347,7 @@ export async function getDashboardOverview(requestedYear?: number): Promise<Dash
           .where(eq(applicationStatusHistory.toStatus, 'active'))
           .orderBy(applicationStatusHistory.createdAt),
         listContractsForMonitoring(),
+        listStalledApplications(),
       ])
 
       const firstYear = appRows.length ? Math.min(...appRows.map((r) => r.createdAt.getFullYear())) : now.getFullYear()
@@ -1312,6 +1403,7 @@ export async function getDashboardOverview(requestedYear?: number): Promise<Dash
           contractsEndingSoon: running.filter(({ contract }) => contract.status === 'active' && needsAttention(contract.endDate)).length,
           badgesExpiringSoon: running.filter(({ contract }) => contract.status === 'active' && needsAttention(contract.badgeExpiryDate)).length,
           probationEvaluationsDue: running.filter(({ contract }) => contract.status === 'active' && probationAttention(contract).length > 0).length,
+          stalledApplications: stalled.length,
         },
       }
     }

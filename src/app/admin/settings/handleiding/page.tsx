@@ -169,7 +169,7 @@ export default async function HandleidingPage() {
       <div className="max-w-3xl space-y-2">
         {SECTIONS.map((section) => (
           <details key={section.title} className="group rounded-xl border border-border bg-card open:pb-2">
-            <summary className="cursor-pointer list-none px-4 py-3 font-heading text-base font-semibold text-foreground marker:content-none">
+            <summary className="cursor-pointer list-none rounded-xl px-4 py-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 font-heading text-base font-semibold text-foreground marker:content-none">
               <span className="inline-block w-4 text-muted-foreground transition-transform group-open:rotate-90">›</span>{' '}
               {section.title}
             </summary>

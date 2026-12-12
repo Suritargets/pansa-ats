@@ -37,7 +37,7 @@ export function CandidatePhotoControl({ candidateId, applicationId, hasPhoto }: 
           <button
             type="button"
             disabled={isPending}
-            onClick={() => startTransition(async () => { await removeCandidatePhoto(candidateId, applicationId); router.refresh() })}
+            onClick={() => { if (!window.confirm('De foto verwijderen?')) return; startTransition(async () => { await removeCandidatePhoto(candidateId, applicationId); router.refresh() }) }}
             className="flex items-center gap-1 text-muted-foreground hover:text-destructive"
           >
             <Trash2 className="size-3.5" />
@@ -45,7 +45,7 @@ export function CandidatePhotoControl({ candidateId, applicationId, hasPhoto }: 
           </button>
         )}
       </div>
-      {error && <span className="text-destructive">{error}</span>}
+      {error && <span role="alert" className="text-destructive">{error}</span>}
     </div>
   )
 }

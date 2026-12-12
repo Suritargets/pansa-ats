@@ -8,10 +8,10 @@
  */
 
 import Link from 'next/link'
-import { BarChart3, Download, Eye, Handshake, TrendingUp, UserPlus, Users } from 'lucide-react'
+import { BarChart3, Download, Eye, Hourglass, Handshake, TrendingUp, UserPlus, Users } from 'lucide-react'
 import { getAccessMap, requireAccess } from '@/lib/access'
 import { atLeast } from '@/lib/access-areas'
-import { getReportingStats, getReportsOverview } from '@/services/queries'
+import { getReportingStats, getReportsOverview, getStalledApplications } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { BarChart, DonutChart } from '@/components/admin/charts'
 import { KpiCard } from '@/components/admin/KpiCard'
@@ -31,9 +31,10 @@ const STATUS_COLORS = {
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
   const session = await requireAccess('reports', 'read')
   const { year } = await searchParams
-  const [overview, { funnel, avgTimeInStageDays }] = await Promise.all([
+  const [overview, { funnel, dropoutByStage, avgTimeInStageDays }, stalled] = await Promise.all([
     getReportsOverview(year ? Number(year) : undefined),
     getReportingStats(),
+    getStalledApplications(10),
   ])
   const { kpis } = overview
   // Het oogicoon opent de sollicitatielijst voor die fase; daarvoor is leesrecht op sollicitaties nodig.
@@ -174,6 +175,67 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                   </span>
                 </div>
               ))}
+          </CardContent>
+        </Card>
+      </div>
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <Card className="rounded-2xl shadow-sm">
+          <CardHeader>
+            <CardTitle className="text-xl">Uitval per fase</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {dropoutByStage.every((s) => s.rejected + s.withdrawn === 0) && (
+              <p className="text-sm text-muted-foreground">Nog geen afgewezen of ingetrokken sollicitaties met een bekende fase.</p>
+            )}
+            {dropoutByStage
+              .filter((s) => s.rejected + s.withdrawn > 0)
+              .map((stage) => (
+                <div key={stage.status} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm">
+                  <span className="text-foreground">{stage.label}</span>
+                  <span className="inline-flex flex-wrap items-center gap-1 text-muted-foreground">
+                    <span className="font-medium text-foreground">{stage.rejected + stage.withdrawn}</span> uitgevallen
+                    <span className="ml-1 text-xs">
+                      ({stage.dropoutPct}% van {stage.reached}; {stage.rejected} afgewezen, {stage.withdrawn} ingetrokken)
+                    </span>
+                    {stage.rejected > 0 && <StageLink status="rejected" label={`afgewezen vanuit ${stage.label}`} />}
+                    {stage.withdrawn > 0 && <StageLink status="withdrawn" label={`ingetrokken vanuit ${stage.label}`} />}
+                  </span>
+                </div>
+              ))}
+          </CardContent>
+        </Card>
+
+        <Card className="rounded-2xl shadow-sm">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-xl">
+              <Hourglass className="size-5 text-primary" />
+              Stilstaande sollicitaties
+              <span className="ml-auto text-sm font-normal text-muted-foreground">{stalled.total} langer dan 14 dagen</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {stalled.items.length === 0 && <p className="text-sm text-muted-foreground">Geen sollicitaties die langer dan 14 dagen stilstaan.</p>}
+            {stalled.items.map((a) => (
+              <div key={a.id} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm">
+                <span className="min-w-0">
+                  <span className="block truncate text-foreground">{a.candidateName}</span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {a.position} · {a.statusLabel}
+                  </span>
+                </span>
+                <span className="inline-flex shrink-0 items-center gap-1 text-muted-foreground">
+                  <span className="font-medium text-foreground">{a.daysStalled}</span> dagen stil
+                  {canOpenApplications && (
+                    <Button variant="ghost" size="icon-sm" title="Sollicitatie openen" nativeButton={false} render={<Link href={`/admin/applications/${a.id}`} aria-label={`Sollicitatie van ${a.candidateName} openen`} />}>
+                      <Eye className="size-4" />
+                    </Button>
+                  )}
+                </span>
+              </div>
+            ))}
+            {stalled.total > stalled.items.length && (
+              <p className="text-xs text-muted-foreground">Oudste {stalled.items.length} van {stalled.total} getoond.</p>
+            )}
           </CardContent>
         </Card>
       </div>

@@ -71,7 +71,7 @@ export function StatusActions({
 
   return (
     <div className={cn(inline ? 'flex flex-wrap items-center gap-2' : 'space-y-2')}>
-      {error && !rejectOpen && !backOpen && !withdrawOpen && <p className="w-full text-sm text-destructive">{error}</p>}
+      {error && !rejectOpen && !backOpen && !withdrawOpen && <p role="alert" className="w-full text-sm text-destructive">{error}</p>}
       {previousStatus && (
         <Button variant="outline" className={cn(!inline && 'w-full')} disabled={isPending} onClick={() => setBackOpen(true)}>
           {closed ? <RotateCcw className="size-4" /> : <ArrowLeft className="size-4" />}
@@ -123,7 +123,7 @@ export function StatusActions({
               maxLength={500}
               placeholder="bv. Aanbod ingetrokken door client, extra gesprek nodig, ..."
             />
-            {error && backOpen && <p className="text-sm text-destructive">{error}</p>}
+            {error && backOpen && <p role="alert" className="text-sm text-destructive">{error}</p>}
           </div>
           <AlertDialogFooter>
             <Button variant="outline" disabled={isPending} onClick={() => setBackOpen(false)}>
@@ -153,7 +153,7 @@ export function StatusActions({
               maxLength={500}
               placeholder="bv. Kandidaat heeft ander werk gevonden, niet meer beschikbaar, ..."
             />
-            {error && withdrawOpen && <p className="text-sm text-destructive">{error}</p>}
+            {error && withdrawOpen && <p role="alert" className="text-sm text-destructive">{error}</p>}
           </div>
           <AlertDialogFooter>
             <Button variant="outline" disabled={isPending} onClick={() => setWithdrawOpen(false)}>
@@ -185,7 +185,7 @@ export function StatusActions({
               maxLength={500}
               placeholder="bv. Geen geldige papieren, functie vervuld, ..."
             />
-            {error && rejectOpen && <p className="text-sm text-destructive">{error}</p>}
+            {error && rejectOpen && <p role="alert" className="text-sm text-destructive">{error}</p>}
           </div>
           <AlertDialogFooter>
             <Button variant="outline" disabled={isPending} onClick={() => setRejectOpen(false)}>

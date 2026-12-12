@@ -82,7 +82,7 @@ export function ApplicationTrainings({
         </div>
       )}
       {trainings.length === 0 && <p className="text-xs text-muted-foreground">Maak eerst trainingen aan onder Onboarding → Trainingen.</p>}
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </div>
   )
 }

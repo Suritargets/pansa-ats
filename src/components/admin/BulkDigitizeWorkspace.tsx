@@ -182,7 +182,7 @@ export function BulkDigitizeWorkspace({ companies, jobCategories }: { companies:
                     </Button>
                   )}
                   {item.status === 'error' && (
-                    <span className="text-xs text-destructive">{item.error}</span>
+                    <span role="alert" className="text-xs text-destructive">{item.error}</span>
                   )}
                   <Button type="button" size="icon-sm" variant="ghost" onClick={() => removeItem(item.id)}>
                     <Trash2 className="size-3.5" />

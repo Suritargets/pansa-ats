@@ -61,7 +61,7 @@ export function AccessRuleForm({ profileId }: { profileId: string }) {
         <Input id="note" name="note" maxLength={300} placeholder="bv. vervanging tijdens verlof" />
       </div>
       <p className="text-xs text-muted-foreground">Tijden zijn Surinaamse tijd. Zonder van/tot geldt de regel altijd; buiten de periode geldt weer het rol-standaard.</p>
-      {state.error && <p className="text-sm text-destructive">{state.error}</p>}
+      {state.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
       {state.ok && !state.error && <p className="text-sm text-primary">Regel opgeslagen.</p>}
       <Button type="submit" disabled={pending}>
         {pending ? 'Opslaan…' : 'Regel toevoegen'}

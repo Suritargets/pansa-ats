@@ -883,7 +883,7 @@ function FormField({
       <Label htmlFor={isValidElement<{ id?: string }>(children) ? (children.props.id ?? id) : undefined}>{label}</Label>
       {field}
       {hint && !error && <p className="text-xs text-muted-foreground">{hint}</p>}
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
     </div>
   )
 }
@@ -932,7 +932,7 @@ function FileInput({
         }}
         className="block w-full text-sm text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-2 file:text-sm file:font-medium file:text-primary-foreground hover:file:bg-primary/80"
       />
-      {(fileError ?? error) && <p className="text-xs text-destructive">{fileError ?? error}</p>}
+      {(fileError ?? error) && <p role="alert" className="text-xs text-destructive">{fileError ?? error}</p>}
     </div>
   )
 }

@@ -73,7 +73,7 @@ export function CandidateAccountPanel({
           )}
         </div>
 
-        {result?.error && <p className="text-sm text-destructive">{result.error}</p>}
+        {result?.error && <p role="alert" className="text-sm text-destructive">{result.error}</p>}
 
         {result && !result.error && result.link && (
           <div className="space-y-2 rounded-lg border border-border bg-muted/40 p-3">

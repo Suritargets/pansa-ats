@@ -50,7 +50,7 @@ export function NewVacancyForm({ clients, categories }: { clients: { id: string;
       <p className="text-sm text-muted-foreground">Na aanmaken vul je op de volgende pagina de tekst, foto en publicatie in.</p>
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={isPending}>{isPending ? 'Aanmaken…' : 'Vacature aanmaken'}</Button>
-        {error && <span className="text-sm text-destructive">{error}</span>}
+        {error && <span role="alert" className="text-sm text-destructive">{error}</span>}
       </div>
     </form>
   )

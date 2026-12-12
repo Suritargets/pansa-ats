@@ -30,7 +30,7 @@ export function AiConnectionTest() {
           ))}
         </ul>
       )}
-      {result && !result.ok && <p className="text-sm text-destructive">Verbinding mislukt: {result.error}</p>}
+      {result && !result.ok && <p role="alert" className="text-sm text-destructive">Verbinding mislukt: {result.error}</p>}
     </div>
   )
 }

@@ -24,7 +24,7 @@ export function UserAccessLink({ id, disabled }: { id: string; disabled?: boolea
       >
         Nieuwe link
       </Button>
-      {result?.error && <p className="text-xs text-destructive">{result.error}</p>}
+      {result?.error && <p role="alert" className="text-xs text-destructive">{result.error}</p>}
       {result?.link && (
         <div className="w-64">
           <CopyableLink link={result.link} />
