@@ -71,6 +71,8 @@ Wil je automatisch op schema (cloud-routine)? Zeg het; dat is bewust nog niet aa
 - [ ] Statusflow: stap terug, heropenen, Ingetrokken en Afwijzen (reden verplicht, geschiedenis klopt)
 - [ ] Onboarding-stappen en interviewvragen zijn beheerbaar en komen overeen met F-formulieren / PGC-HR-PR-0501-05
 - [ ] Klant- en kandidaatportaal tonen alleen wat het proces toestaat
+- [ ] Assessment (tab op de sollicitatie) volgt de vier onderdelen uit het proces; uitslag en afnemer vastgelegd, alleen wijzigbaar met `applications`+`edit`, niet zichtbaar in kandidaat- of klantportaal
+- [ ] Optionele onboarding-stappen (`onboarding_optional_steps`) tellen niet mee voor de voortgang; controleer dat geen verplichte processtap als optioneel staat
 
 ### AI-leren (`ats-ai-leren`)
 - [ ] Chat: vragen zonder goed antwoord (uit `ai_chat_log`), feedback, testchat-resultaten → voorstel voor nieuwe kennisbank-items, instructies, voorbeeldantwoorden

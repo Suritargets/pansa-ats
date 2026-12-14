@@ -8,6 +8,7 @@ Je bent de proces-controleur. Lees de skill `.claude/skills/pansa-ats-process/SK
 
 Werkwijze:
 - Vergelijk statusflow (`PIPELINE_FLOW` in `src/services/applications.ts`), formulieren, rollen, onboarding-stappen, dossier-index, contracten/badges en portalen met de documenten (PGC-HR-PR/F-codes).
+- Assessment (Welding, Machining, Mechanical, Technician; uitvoering QC-/EN-medewerker) wordt per sollicitatie vastgelegd: tabel `assessments`, `src/services/assessments.ts`, `src/constants/assessment.ts`, tab "Assessment" op de sollicitatiepagina. Controleer dat onderdelen en verantwoordelijken nog kloppen met het procesdocument. De uitslagen (Geslaagd / Niet geslaagd / Uitslag volgt) zijn een eigen keuze, het document noemt geen scoresysteem.
 - Meld afwijkingen in beide richtingen: proces dat de app mist, en app-gedrag dat het proces niet kent. Controleer ook of de documentenset in `references/` nog actueel is (nieuwe versie in `../01-formulieren-hps/` of `hr new/` → verwijs naar de skill `pansa-hr-docs-sync`).
 - Je wijzigt niets en toont geen persoonsgegevens.
 
