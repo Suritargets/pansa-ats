@@ -21,6 +21,8 @@ import { ContractsList } from '@/components/admin/ContractsList'
 import { OnboardingChecklist } from '@/components/admin/OnboardingChecklist'
 import { ShareWithClient } from '@/components/admin/ShareWithClient'
 import { ReferenceCheckForm, ReferenceChecksList } from '@/components/admin/ReferenceCheckForm'
+import { AssessmentForm, AssessmentList } from '@/components/admin/Assessments'
+import type { AssessmentRow } from '@/constants/assessment'
 import { DossierTab } from '@/components/admin/DossierTab'
 import { WhatsAppActions } from '@/components/admin/WhatsAppActions'
 import { EmergencyContactsCard } from '@/components/admin/EmergencyContactsCard'
@@ -85,6 +87,7 @@ export function ProfileSketch({
   interviews,
   interviewQuestions,
   referenceChecks,
+  assessments,
   contracts,
   emergencyContacts,
   onboardingSteps,
@@ -108,6 +111,7 @@ export function ProfileSketch({
   interviews: Interview[]
   interviewQuestions: InterviewQuestion[]
   referenceChecks: ReferenceCheck[]
+  assessments: AssessmentRow[]
   contracts: EmploymentContract[]
   emergencyContacts: EmergencyContact[]
   onboardingSteps: OnboardingStepTemplate[]
@@ -198,6 +202,7 @@ export function ProfileSketch({
             <TabsTrigger value="profiel">Profiel</TabsTrigger>
             <TabsTrigger value="interviews">Interviews ({interviews.length})</TabsTrigger>
             <TabsTrigger value="antecedenten">Antecedenten ({referenceChecks.length})</TabsTrigger>
+            <TabsTrigger value="assessment">Assessment ({assessments.length})</TabsTrigger>
             <TabsTrigger value="onboarding">Onboarding</TabsTrigger>
             <TabsTrigger value="contract">Contract</TabsTrigger>
             <TabsTrigger value="dossier">Dossier</TabsTrigger>
@@ -498,6 +503,11 @@ export function ProfileSketch({
                 refereeCompany: candidate.workHistory[0]?.company ?? null,
               }}
             />
+          </TabsContent>
+
+          <TabsContent value="assessment" className="space-y-4 pt-4">
+            <AssessmentList items={assessments} applicationId={application.id} canEdit={canChangeStatus} />
+            {canChangeStatus && <AssessmentForm applicationId={application.id} />}
           </TabsContent>
 
           <TabsContent value="onboarding" className="pt-4">

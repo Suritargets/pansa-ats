@@ -13,6 +13,7 @@ import { PHOTO_ROLES } from '@/lib/roles'
 import {
   getApplicationById,
   listApplicationDocuments,
+  listAssessments,
   listApplicationShares,
   listContracts,
   listEmergencyContacts,
@@ -59,6 +60,7 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
     allTrainings,
     trainingProgress,
     extraAnswers,
+    assessments,
   ] = await Promise.all([
     listApplicationDocuments(id),
     listInterviews(id),
@@ -75,6 +77,7 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
     listTrainings(),
     listCandidateTrainingProgress(id),
     listFormAnswers('application', id),
+    listAssessments(id),
   ])
   // Talen van de klantzone per client (voor het delen-paneel).
   const clientIds = [...new Set([...shareableClients.map((c) => c.id), ...shares.map((s) => s.client.id)])]
@@ -131,6 +134,7 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
         interviews={interviews}
         interviewQuestions={interviewQuestions}
         referenceChecks={referenceChecks}
+        assessments={assessments}
         contracts={contracts}
         emergencyContacts={emergencyContacts}
         onboardingSteps={onboardingSteps}

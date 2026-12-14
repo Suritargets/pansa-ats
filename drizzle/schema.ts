@@ -14,6 +14,7 @@ import { relations } from 'drizzle-orm'
 import {
   bigint,
   boolean,
+  date,
   index,
   integer,
   jsonb,
@@ -702,6 +703,24 @@ export const onboardingStepTemplates = pgTable('onboarding_step_templates', {
 })
 
 /** Stappen die optioneel zijn: ze tellen niet mee voor de voortgang. Eigen tabel zodat de gedeelde stappentabel ongewijzigd blijft. */
+export const assessments = pgTable(
+  'assessments',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    applicationId: uuid('application_id')
+      .notNull()
+      .references(() => applications.id, { onDelete: 'cascade' }),
+    discipline: text('discipline').notNull(), // welding | machining | mechanical | technician
+    result: text('result').notNull(), // passed | failed | pending
+    assessedOn: date('assessed_on').notNull(),
+    assessorName: text('assessor_name').notNull(), // QC-/EN-medewerker (geen eigen app-rol)
+    notes: text('notes'),
+    recordedBy: uuid('recorded_by').references(() => profiles.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('idx_assessments_application').on(table.applicationId)]
+)
+
 export const onboardingOptionalSteps = pgTable('onboarding_optional_steps', {
   stepTemplateId: uuid('step_template_id')
     .primaryKey()

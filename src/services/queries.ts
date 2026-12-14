@@ -34,6 +34,7 @@ import {
   jobCategories,
   mailOutbox,
   onboardingOptionalSteps,
+  assessments,
   onboardingProgress,
   onboardingStepTemplates,
   payrollExportBatches,
@@ -65,6 +66,7 @@ import {
   type VacancyRequestStatus,
   type WebhookEndpoint,
 } from '../../drizzle/schema'
+import type { AssessmentRow } from '@/constants/assessment'
 import { APPLICATION_STATUS_LABELS, type ApplicationWithCandidate } from '@/types/database'
 import { daysUntil, describeDays, needsAttention, probationAttention } from '@/lib/contract-monitor'
 import { agreementState, currentPeriodEnd, noticeDeadline } from '@/lib/service-agreements'
@@ -564,6 +566,28 @@ export async function listReferenceChecks(applicationId: string) {
       .where(eq(referenceChecks.applicationId, applicationId))
       .orderBy(desc(referenceChecks.checkedAt))
   )
+}
+
+export async function listAssessments(applicationId: string) {
+  return guarded<AssessmentRow[]>([], async () => {
+    try {
+      return await db
+        .select({
+          id: assessments.id,
+          discipline: assessments.discipline,
+          result: assessments.result,
+          assessedOn: assessments.assessedOn,
+          assessorName: assessments.assessorName,
+          notes: assessments.notes,
+        })
+        .from(assessments)
+        .where(eq(assessments.applicationId, applicationId))
+        .orderBy(desc(assessments.assessedOn), desc(assessments.createdAt))
+    } catch (error) {
+      if (!/42P01|does not exist/i.test(String(error) + String((error as { cause?: unknown })?.cause ?? ''))) throw error
+      return []
+    }
+  })
 }
 
 export async function listEmergencyContacts(candidateId: string) {
