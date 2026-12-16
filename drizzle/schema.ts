@@ -721,6 +721,29 @@ export const assessments = pgTable(
   (table) => [index('idx_assessments_application').on(table.applicationId)]
 )
 
+/**
+ * Medische keuring per sollicitatie (RGM → HCCO, PMS/HPS → Health Control). `validUntil` vult HR
+ * zelf in op basis van het certificaat (bij spoed maar één maand geldig) — de app berekent geen
+ * vervaldatum zelf, omdat de procesdocumenten geen vaste geldigheidsduur per functie noemen.
+ */
+export const medicalExaminations = pgTable(
+  'medical_examinations',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    applicationId: uuid('application_id')
+      .notNull()
+      .references(() => applications.id, { onDelete: 'cascade' }),
+    result: text('result').notNull(), // fit | unfit | pending
+    examinedOn: date('examined_on').notNull(),
+    validUntil: date('valid_until'),
+    providerName: text('provider_name'),
+    notes: text('notes'),
+    recordedBy: uuid('recorded_by').references(() => profiles.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('idx_medical_examinations_application').on(table.applicationId)]
+)
+
 export const onboardingOptionalSteps = pgTable('onboarding_optional_steps', {
   stepTemplateId: uuid('step_template_id')
     .primaryKey()
@@ -1089,6 +1112,8 @@ export type NewReferenceCheck = typeof referenceChecks.$inferInsert
 
 export type EmploymentContract = typeof employmentContracts.$inferSelect
 export type NewEmploymentContract = typeof employmentContracts.$inferInsert
+
+export type MedicalExamination = typeof medicalExaminations.$inferSelect
 
 export type ClientCandidateShareRow = typeof clientCandidateShares.$inferSelect
 
