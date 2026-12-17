@@ -93,7 +93,7 @@ export async function updateProbationNotes(
   await db
     .update(employmentContracts)
     .set(week === 4 ? { probationWeek4Notes: notes } : { probationWeek8Notes: notes })
-    .where(eq(employmentContracts.id, contractId))
+    .where(and(eq(employmentContracts.id, contractId), eq(employmentContracts.applicationId, applicationId)))
 
   revalidatePath(`/admin/applications/${applicationId}`)
 }
@@ -117,7 +117,7 @@ export async function quickUpdateContract(contractId: string, applicationId: str
     await db
       .update(employmentContracts)
       .set({ status, endDate, badgeExpiryDate, badgeNumber: text(fd, 'badgeNumber', 50) })
-      .where(eq(employmentContracts.id, contractId))
+      .where(and(eq(employmentContracts.id, contractId), eq(employmentContracts.applicationId, applicationId)))
     revalidatePath('/admin/contracts')
     revalidatePath(`/admin/applications/${applicationId}`)
     return { success: true, data: null }
@@ -156,7 +156,7 @@ export async function updateContract(contractId: string, applicationId: string, 
         jobLevel: text(fd, 'jobLevel'),
         projectLocation: text(fd, 'projectLocation'),
       })
-      .where(eq(employmentContracts.id, contractId))
+      .where(and(eq(employmentContracts.id, contractId), eq(employmentContracts.applicationId, applicationId)))
     revalidatePath('/admin/contracts')
     revalidatePath(`/admin/applications/${applicationId}`)
     return { success: true, data: null }
