@@ -7,7 +7,7 @@
  */
 
 import 'server-only'
-import { and, count, desc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm'
+import { and, countDistinct, desc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm'
 import { db, DB_MODE } from '@/lib/db'
 import { BRANCHE_SHORT_LABELS } from '@/constants/branche'
 import {
@@ -156,28 +156,35 @@ export async function listPublicTrainings(): Promise<Training[]> {
 export interface TalentPoolRow {
   category: string
   branche: string
-  available: number
+  /** Aantal voor weergave: onder de drempel tonen we een bereik zodat één persoon niet herleidbaar is. */
+  available: string
 }
 
-/** Beschikbare kandidaten per functie — alleen aantallen. */
-export async function getTalentPool(): Promise<{ rows: TalentPoolRow[]; total: number }> {
-  return guarded<{ rows: TalentPoolRow[]; total: number }>({ rows: [], total: 0 }, async () => {
+const TALENT_POOL_MIN_COUNT = 3
+
+function displayPoolCount(n: number): string {
+  return n < TALENT_POOL_MIN_COUNT ? `1–${TALENT_POOL_MIN_COUNT - 1}` : String(n)
+}
+
+/** Beschikbare kandidaten per functie — alleen aantallen (unieke kandidaten; kleine aantallen als bereik). */
+export async function getTalentPool(): Promise<{ rows: TalentPoolRow[]; total: string }> {
+  return guarded<{ rows: TalentPoolRow[]; total: string }>({ rows: [], total: '0' }, async () => {
     const rows = await db
-      .select({ name: jobCategories.name, branche: jobCategories.branche, value: count() })
+      .select({ name: jobCategories.name, branche: jobCategories.branche, value: countDistinct(applications.candidateId) })
       .from(applications)
       .innerJoin(jobCategories, eq(applications.jobCategoryId, jobCategories.id))
       .where(inArray(applications.status, AVAILABLE_STATUSES))
       .groupBy(jobCategories.id, jobCategories.name, jobCategories.branche)
-      .orderBy(desc(count()), jobCategories.name)
+      .orderBy(desc(countDistinct(applications.candidateId)), jobCategories.name)
 
     const [{ value: total }] = await db
-      .select({ value: count() })
+      .select({ value: countDistinct(applications.candidateId) })
       .from(applications)
       .where(inArray(applications.status, AVAILABLE_STATUSES))
 
     return {
-      rows: rows.map((r) => ({ category: r.name, branche: BRANCHE_SHORT_LABELS[r.branche], available: r.value })),
-      total,
+      rows: rows.map((r) => ({ category: r.name, branche: BRANCHE_SHORT_LABELS[r.branche], available: displayPoolCount(r.value) })),
+      total: total === 0 ? '0' : displayPoolCount(total),
     }
   })
 }

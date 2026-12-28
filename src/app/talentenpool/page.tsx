@@ -16,7 +16,7 @@ export default async function TalentenpoolPage() {
     <PublicShell
       mode="bedrijven"
       title="Talentenpool"
-      intro="Gescreende kandidaten uit de industriële, technische en mijnbouwsector — met geverifieerde documenten, referentiecheck en medische keuring vóór plaatsing."
+      intro="Kandidaten uit de industriële, technische en mijnbouwsector. Documenten, referentiecheck en medische keuring worden gecontroleerd vóór plaatsing."
     >
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-4">

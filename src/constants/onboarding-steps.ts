@@ -15,6 +15,13 @@ export const INDUCTION_STEP_TITLES = {
   client: 'Client-inductie',
 } as const
 
+/** Processtappen die verplicht blijven: de vier inducties, het contract en het client pre-employment pakket. */
+export const NEVER_OPTIONAL_STEP_TITLES: string[] = [
+  ...Object.values(INDUCTION_STEP_TITLES),
+  'Arbeidsovereenkomst ondertekenen',
+  'Client pre-employment documenten mailen',
+]
+
 export const ONBOARDING_STEPS: { title: string; description: string }[] = [
   {
     title: 'Bedrijfsbeleid & regels bespreken',

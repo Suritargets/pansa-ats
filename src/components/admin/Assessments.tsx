@@ -20,7 +20,7 @@ import { ASSESSMENT_DISCIPLINES, ASSESSMENT_RESULTS, type AssessmentRow } from '
 import { formatDate } from '@/lib/utils'
 
 const SELECT_CLASS =
-  'h-10 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:h-8 dark:bg-input/30'
+  'h-10 w-full rounded-lg border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-8 md:text-sm dark:bg-input/30'
 
 const labelOf = (list: readonly { value: string; label: string }[], value: string) =>
   list.find((item) => item.value === value)?.label ?? value
@@ -54,7 +54,7 @@ export function AssessmentList({ items, applicationId, canEdit }: { items: Asses
               {item.notes && <p className="mt-2 whitespace-pre-wrap text-foreground">{item.notes}</p>}
             </div>
             {canEdit && (
-              <Button type="button" variant="ghost" size="icon-sm" disabled={isPending} onClick={() => remove(item.id)} title="Verwijderen">
+              <Button type="button" variant="ghost" size="icon-sm" disabled={isPending} onClick={() => remove(item.id)} title="Verwijderen" aria-label="Assessment verwijderen">
                 <Trash2 className="size-4" />
               </Button>
             )}

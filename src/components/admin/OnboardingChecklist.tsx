@@ -64,7 +64,7 @@ export function OnboardingChecklist({
     <div className="space-y-3">
     <p className="text-sm text-muted-foreground">
       {requiredDone} van {required.length} verplichte stappen gereed
-      {optional.size > 0 && ` · ${optional.size} optioneel`}
+      {steps.length > required.length && ` · ${steps.length - required.length} optioneel`}
     </p>
     <ul className="space-y-2">
       {steps.map((step) => {

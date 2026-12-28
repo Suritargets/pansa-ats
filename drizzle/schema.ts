@@ -702,7 +702,7 @@ export const onboardingStepTemplates = pgTable('onboarding_step_templates', {
   description: text('description'),
 })
 
-/** Stappen die optioneel zijn: ze tellen niet mee voor de voortgang. Eigen tabel zodat de gedeelde stappentabel ongewijzigd blijft. */
+/** Assessment (QC/EN) per sollicitatie: Welding, Machining, Mechanical of Technician. */
 export const assessments = pgTable(
   'assessments',
   {
@@ -721,6 +721,7 @@ export const assessments = pgTable(
   (table) => [index('idx_assessments_application').on(table.applicationId)]
 )
 
+/** Stappen die optioneel zijn: ze tellen niet mee voor de voortgang. Eigen tabel zodat de gedeelde stappentabel ongewijzigd blijft. */
 export const onboardingOptionalSteps = pgTable('onboarding_optional_steps', {
   stepTemplateId: uuid('step_template_id')
     .primaryKey()

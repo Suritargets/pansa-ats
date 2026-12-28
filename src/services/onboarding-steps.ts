@@ -13,6 +13,7 @@ import { count, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { requireAccess } from '@/lib/access'
 import type { ServiceResult } from '@/lib/service-result'
+import { NEVER_OPTIONAL_STEP_TITLES } from '@/constants/onboarding-steps'
 import { onboardingOptionalSteps, onboardingProgress, onboardingStepTemplates } from '../../drizzle/schema'
 
 function readFields(formData: FormData) {
@@ -85,6 +86,11 @@ export async function setOnboardingStepOptional(id: string, optional: boolean): 
   await requireAccess('settings', 'edit')
   if (!/^[0-9a-f-]{36}$/i.test(id)) return { success: false, error: 'Ongeldige stap.' }
   try {
+    if (optional) {
+      const [step] = await db.select({ title: onboardingStepTemplates.title }).from(onboardingStepTemplates).where(eq(onboardingStepTemplates.id, id))
+      if (!step) return { success: false, error: 'Stap niet gevonden.' }
+      if (NEVER_OPTIONAL_STEP_TITLES.includes(step.title)) return { success: false, error: 'Deze processtap blijft verplicht.' }
+    }
     if (optional) await db.insert(onboardingOptionalSteps).values({ stepTemplateId: id }).onConflictDoNothing()
     else await db.delete(onboardingOptionalSteps).where(eq(onboardingOptionalSteps.stepTemplateId, id))
     refresh()
