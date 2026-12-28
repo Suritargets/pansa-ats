@@ -34,6 +34,8 @@ function parseJobScope(raw: FormDataEntryValue | null): JobScopeEntry[] {
     return parsed
       .filter((entry): entry is JobScopeEntry => typeof entry?.category === 'string' && typeof entry?.requirement === 'string')
       .filter((entry) => entry.category.trim() && entry.requirement.trim())
+      .slice(0, 50)
+      .map((entry) => ({ ...entry, category: entry.category.slice(0, 200), requirement: entry.requirement.slice(0, 1000) }))
   } catch {
     return []
   }
