@@ -10,7 +10,7 @@
  */
 
 import 'server-only'
-import { and, count, countDistinct, desc, eq, ilike, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm'
+import { and, count, countDistinct, desc, eq, ilike, inArray, isNull, notInArray, or, sql } from 'drizzle-orm'
 import { db, DB_MODE } from '@/lib/db'
 import {
   apiKeys,
@@ -602,6 +602,7 @@ export async function listMedicalExams(applicationId: string) {
           result: medicalExaminations.result,
           examinedOn: medicalExaminations.examinedOn,
           validUntil: medicalExaminations.validUntil,
+          isEmergency: medicalExaminations.isEmergency,
           providerName: medicalExaminations.providerName,
           notes: medicalExaminations.notes,
         })
@@ -706,9 +707,11 @@ export interface MedicalExamMonitorRow {
 }
 
 /**
- * De meest recente medische keuring per sollicitatie met een "geldig tot"-datum — voor Geldigheid.
- * HR vult die datum zelf in (bij spoed maar één maand geldig); hier wordt niets berekend, alleen
- * de laatste keuring per sollicitatie uit de resultset gehouden (al gesorteerd op keuringsdatum).
+ * De meest recente medische keuring per sollicitatie, voor Geldigheid. HR vult "geldig tot" zelf in
+ * (bij spoed standaard één maand na de keuring). Alleen een geschikte keuring met een einddatum is
+ * relevant, en alleen voor sollicitaties die nog lopen (niet afgewezen of ingetrokken). De laatste
+ * keuring wint: een nieuwere keuring zonder datum verbergt dus een oudere, verlopen keuring niet
+ * als de nieuwe geen geschikte uitslag met einddatum heeft.
  */
 export async function listMedicalExamsForMonitoring() {
   return guarded<MedicalExamMonitorRow[]>([], async () => {
@@ -724,7 +727,7 @@ export async function listMedicalExamsForMonitoring() {
         .innerJoin(applications, eq(medicalExaminations.applicationId, applications.id))
         .innerJoin(candidates, eq(applications.candidateId, candidates.id))
         .innerJoin(companies, eq(applications.companyId, companies.id))
-        .where(isNotNull(medicalExaminations.validUntil))
+        .where(notInArray(applications.status, ['rejected', 'withdrawn']))
         .orderBy(desc(medicalExaminations.examinedOn), desc(medicalExaminations.createdAt))
 
       const seen = new Set<string>()
@@ -732,7 +735,7 @@ export async function listMedicalExamsForMonitoring() {
       for (const { exam, application, candidate, company } of rows) {
         if (seen.has(application.id)) continue
         seen.add(application.id)
-        latest.push({ exam, application: { ...application, candidate, company } })
+        if (exam.result === 'fit' && exam.validUntil) latest.push({ exam, application: { ...application, candidate, company } })
       }
       return latest
     } catch (error) {

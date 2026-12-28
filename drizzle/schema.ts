@@ -736,6 +736,7 @@ export const medicalExaminations = pgTable(
     result: text('result').notNull(), // fit | unfit | pending
     examinedOn: date('examined_on').notNull(),
     validUntil: date('valid_until'),
+    isEmergency: boolean('is_emergency').notNull().default(false), // spoed: certificaat één maand geldig
     providerName: text('provider_name'),
     notes: text('notes'),
     recordedBy: uuid('recorded_by').references(() => profiles.id),

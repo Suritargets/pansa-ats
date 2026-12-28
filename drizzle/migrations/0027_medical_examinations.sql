@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS "medical_examinations" (
 	"result" text NOT NULL,
 	"examined_on" date NOT NULL,
 	"valid_until" date,
+	"is_emergency" boolean DEFAULT false NOT NULL,
 	"provider_name" text,
 	"notes" text,
 	"recorded_by" uuid REFERENCES "profiles"("id"),

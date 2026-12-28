@@ -96,8 +96,9 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
     emergencyContacts,
     onboardingSteps,
     onboardingProgress,
+    medicalExams,
   })
-  const preEmployment = buildPreEmploymentChecklist(application.candidate, documents)
+  const preEmployment = buildPreEmploymentChecklist(application.candidate, documents, medicalExams)
   // Een recruiter beoordeelt maar beheert geen logins: alleen super_admin en hr_staff zien het portaal-kaartje.
   const canManageAccount = session.role === 'super_admin' || session.role === 'hr_staff'
   const canSeePhoto = (PHOTO_ROLES as readonly string[]).includes(session.role)

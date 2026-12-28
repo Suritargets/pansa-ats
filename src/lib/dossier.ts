@@ -8,6 +8,8 @@
  */
 
 import { INDUCTION_STEP_TITLES } from '@/constants/onboarding-steps'
+import type { MedicalExamRow } from '@/constants/medical-exam'
+import { medicalExamStatus } from '@/lib/medical-exam'
 import type {
   ApplicationDocument,
   Candidate,
@@ -41,6 +43,8 @@ export interface DossierInput {
   emergencyContacts: EmergencyContact[]
   onboardingSteps: OnboardingStepTemplate[]
   onboardingProgress: { stepTemplateId: string; status: OnboardingStepStatus; completedAt?: Date | null }[]
+  /** Vastgelegde medische keuringen (nieuwste eerst); bepaalt of het certificaat nog telt. */
+  medicalExams?: MedicalExamRow[]
 }
 
 export const DOCUMENT_LABELS: Record<DocumentKind, string> = {
@@ -73,6 +77,24 @@ function docItem(no: string, title: string, documents: ApplicationDocument[], ki
     state: matches.length > 0 ? 'done' : 'missing',
     date: latest(matches.map((d) => d.createdAt)),
   }
+}
+
+/** Uitkomst van de laatste keuring voor dossier en pre-employment; `null` zonder vastgelegde keuring. */
+function medicalProblem(exams: MedicalExamRow[] | undefined): { state: 'missing' | 'partial'; hint: string } | null {
+  const latestExam = exams?.[0]
+  if (!latestExam) return null
+  const status = medicalExamStatus(latestExam)
+  if (status === 'unfit') return { state: 'missing', hint: 'Laatste keuring is afgekeurd' }
+  if (status === 'expired') return { state: 'partial', hint: 'Laatste keuring is verlopen' }
+  if (status === 'pending') return { state: 'partial', hint: 'Uitslag van de keuring volgt nog' }
+  return null
+}
+
+function medicalDossierItem(documents: ApplicationDocument[], exams: MedicalExamRow[] | undefined): DossierItem {
+  const item = docItem('9', 'Medische keuring certificaat', documents, 'medical_certificate')
+  const problem = medicalProblem(exams)
+  if (!problem) return item
+  return { ...item, state: item.state === 'done' ? problem.state : item.state, hint: problem.hint }
 }
 
 export function buildDossierIndex(input: DossierInput): DossierItem[] {
@@ -179,7 +201,7 @@ export function buildDossierIndex(input: DossierInput): DossierItem[] {
       date: latest(signed.map((d) => d.createdAt)) ?? latest(contracts.map((c) => c.createdAt)),
       hint: signed.length === 0 && contracts.length > 0 ? 'Contract vastgelegd, getekend exemplaar nog niet geüpload' : undefined,
     },
-    docItem('9', 'Medische keuring certificaat', documents, 'medical_certificate'),
+    medicalDossierItem(documents, input.medicalExams),
     docItem('10', 'SOR verzekering verklaring', documents, 'sor_declaration'),
     docItem('11', 'Aanvraag Medische verzekering', documents, 'medical_insurance'),
   ]
@@ -199,11 +221,17 @@ export interface PreEmploymentItem {
  */
 export function buildPreEmploymentChecklist(
   candidate: Candidate,
-  documents: ApplicationDocument[]
+  documents: ApplicationDocument[],
+  medicalExams?: MedicalExamRow[]
 ): { items: PreEmploymentItem[]; ready: boolean } {
+  const medicalIssue = medicalProblem(medicalExams)
   const has = (kind: DocumentKind) => documents.some((d) => d.kind === kind)
   const items: PreEmploymentItem[] = [
-    { title: 'Medical certificate (per functie)', state: has('medical_certificate') ? 'done' : 'missing', hint: 'Voor emergency één maand geldig' },
+    {
+      title: 'Medical certificate (per functie)',
+      state: has('medical_certificate') && !medicalIssue ? 'done' : 'missing',
+      hint: medicalIssue?.hint ?? 'Voor emergency één maand geldig',
+    },
     { title: 'Accident Insurance (SOR), op naam van de medewerker', state: has('sor_declaration') ? 'done' : 'missing' },
     {
       title: 'Valid Police Clearance',

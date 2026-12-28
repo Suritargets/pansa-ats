@@ -13,6 +13,7 @@ export interface MedicalExamRow {
   result: string
   examinedOn: string
   validUntil: string | null
+  isEmergency: boolean
   providerName: string | null
   notes: string | null
 }

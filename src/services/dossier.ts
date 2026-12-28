@@ -14,6 +14,7 @@ import {
   listContracts,
   listEmergencyContacts,
   listInterviews,
+  listMedicalExams,
   listOnboardingProgress,
   listOnboardingStepTemplates,
   listReferenceChecks,
@@ -23,7 +24,7 @@ export async function loadDossierData(applicationId: string) {
   const application = await getApplicationById(applicationId)
   if (!application) return null
 
-  const [documents, interviews, referenceChecks, contracts, emergencyContacts, onboardingSteps, onboardingProgress] =
+  const [documents, interviews, referenceChecks, contracts, emergencyContacts, onboardingSteps, onboardingProgress, medicalExams] =
     await Promise.all([
       listApplicationDocuments(applicationId),
       listInterviews(applicationId),
@@ -32,6 +33,7 @@ export async function loadDossierData(applicationId: string) {
       listEmergencyContacts(application.candidateId),
       listOnboardingStepTemplates(application.companyId),
       listOnboardingProgress(applicationId),
+      listMedicalExams(applicationId),
     ])
 
   const items = buildDossierIndex({
@@ -43,11 +45,12 @@ export async function loadDossierData(applicationId: string) {
     emergencyContacts,
     onboardingSteps,
     onboardingProgress,
+    medicalExams,
   })
 
   return {
     application,
     items,
-    preEmployment: buildPreEmploymentChecklist(application.candidate, documents),
+    preEmployment: buildPreEmploymentChecklist(application.candidate, documents, medicalExams),
   }
 }
