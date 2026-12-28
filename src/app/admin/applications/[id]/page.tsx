@@ -14,6 +14,7 @@ import {
   getApplicationById,
   listApplicationDocuments,
   listAssessments,
+  listMedicalExams,
   listApplicationShares,
   listContracts,
   listEmergencyContacts,
@@ -61,6 +62,7 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
     trainingProgress,
     extraAnswers,
     assessments,
+    medicalExams,
   ] = await Promise.all([
     listApplicationDocuments(id),
     listInterviews(id),
@@ -78,6 +80,7 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
     listCandidateTrainingProgress(id),
     listFormAnswers('application', id),
     listAssessments(id),
+    listMedicalExams(id),
   ])
   // Talen van de klantzone per client (voor het delen-paneel).
   const clientIds = [...new Set([...shareableClients.map((c) => c.id), ...shares.map((s) => s.client.id)])]
@@ -135,6 +138,7 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
         interviewQuestions={interviewQuestions}
         referenceChecks={referenceChecks}
         assessments={assessments}
+        medicalExams={medicalExams}
         contracts={contracts}
         emergencyContacts={emergencyContacts}
         onboardingSteps={onboardingSteps}

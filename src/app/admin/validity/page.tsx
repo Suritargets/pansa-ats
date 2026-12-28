@@ -11,7 +11,7 @@ import { getAccessMap, requireAccess } from '@/lib/access'
 import { atLeast } from '@/lib/access-areas'
 import { Button } from '@/components/ui/button'
 import { ContractEditSheet, QuickAgreementEdit, QuickContractEdit } from '@/components/admin/QuickWorkForms'
-import { listContractsForMonitoring, listServiceAgreements } from '@/services/queries'
+import { listContractsForMonitoring, listMedicalExamsForMonitoring, listServiceAgreements } from '@/services/queries'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { Badge } from '@/components/ui/badge'
@@ -26,7 +26,7 @@ const WINDOWS = [30, 60, 90] as const
 
 interface Item {
   key: string
-  kind: 'Overeenkomst' | 'Contract' | 'RGM-badge'
+  kind: 'Overeenkomst' | 'Contract' | 'RGM-badge' | 'Medische keuring'
   what: string
   who: string
   date: string
@@ -41,7 +41,11 @@ export default async function ValidityPage({ searchParams }: { searchParams: Pro
   const session = await requireAccess('validity', 'read')
   const { days } = await searchParams
   const window = WINDOWS.find((w) => String(w) === days) ?? 60
-  const [agreements, contracts] = await Promise.all([listServiceAgreements(), listContractsForMonitoring()])
+  const [agreements, contracts, medicalExams] = await Promise.all([
+    listServiceAgreements(),
+    listContractsForMonitoring(),
+    listMedicalExamsForMonitoring(),
+  ])
   const access = await getAccessMap(session)
   const canEditAgreements = atLeast(access.agreements, 'edit')
   const canEditContracts = atLeast(access.contracts, 'edit')
@@ -67,6 +71,22 @@ export default async function ValidityPage({ searchParams }: { searchParams: Pro
     const badgeLeft = daysLeft(contract.badgeExpiryDate)
     if (contract.badgeExpiryDate && badgeLeft !== null && badgeLeft <= window) {
       items.push({ key: `b-${contract.id}`, kind: 'RGM-badge', what: contract.badgeNumber ?? 'Badge', who: name, date: contract.badgeExpiryDate, days: badgeLeft, href, contract, applicationId: application.id })
+    }
+  }
+  for (const { exam, application } of medicalExams) {
+    const name = `${application.candidate.firstName} ${application.candidate.lastName}`
+    const left = daysLeft(exam.validUntil)
+    if (exam.validUntil && left !== null && left <= window) {
+      items.push({
+        key: `m-${exam.id}`,
+        kind: 'Medische keuring',
+        what: application.positionApplied,
+        who: name,
+        date: exam.validUntil,
+        days: left,
+        href: `/admin/applications/${application.id}`,
+        applicationId: application.id,
+      })
     }
   }
   items.sort((a, b) => a.days - b.days)

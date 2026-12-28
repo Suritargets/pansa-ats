@@ -23,6 +23,8 @@ import { ShareWithClient } from '@/components/admin/ShareWithClient'
 import { ReferenceCheckForm, ReferenceChecksList } from '@/components/admin/ReferenceCheckForm'
 import { AssessmentForm, AssessmentList } from '@/components/admin/Assessments'
 import type { AssessmentRow } from '@/constants/assessment'
+import { MedicalExamForm, MedicalExamList } from '@/components/admin/MedicalExam'
+import type { MedicalExamRow } from '@/constants/medical-exam'
 import { DossierTab } from '@/components/admin/DossierTab'
 import { WhatsAppActions } from '@/components/admin/WhatsAppActions'
 import { EmergencyContactsCard } from '@/components/admin/EmergencyContactsCard'
@@ -88,6 +90,7 @@ export function ProfileSketch({
   interviewQuestions,
   referenceChecks,
   assessments,
+  medicalExams,
   contracts,
   emergencyContacts,
   onboardingSteps,
@@ -112,6 +115,7 @@ export function ProfileSketch({
   interviewQuestions: InterviewQuestion[]
   referenceChecks: ReferenceCheck[]
   assessments: AssessmentRow[]
+  medicalExams: MedicalExamRow[]
   contracts: EmploymentContract[]
   emergencyContacts: EmergencyContact[]
   onboardingSteps: OnboardingStepTemplate[]
@@ -203,6 +207,7 @@ export function ProfileSketch({
             <TabsTrigger value="interviews">Interviews ({interviews.length})</TabsTrigger>
             <TabsTrigger value="antecedenten">Antecedenten ({referenceChecks.length})</TabsTrigger>
             <TabsTrigger value="assessment">Assessment ({assessments.length})</TabsTrigger>
+            <TabsTrigger value="medisch">Medische keuring ({medicalExams.length})</TabsTrigger>
             <TabsTrigger value="onboarding">Onboarding</TabsTrigger>
             <TabsTrigger value="contract">Contract</TabsTrigger>
             <TabsTrigger value="dossier">Dossier</TabsTrigger>
@@ -508,6 +513,11 @@ export function ProfileSketch({
           <TabsContent value="assessment" className="space-y-4 pt-4">
             <AssessmentList items={assessments} applicationId={application.id} canEdit={canChangeStatus} />
             {canChangeStatus && <AssessmentForm applicationId={application.id} />}
+          </TabsContent>
+
+          <TabsContent value="medisch" className="space-y-4 pt-4">
+            <MedicalExamList items={medicalExams} applicationId={application.id} canEdit={canChangeStatus} />
+            {canChangeStatus && <MedicalExamForm applicationId={application.id} />}
           </TabsContent>
 
           <TabsContent value="onboarding" className="pt-4">

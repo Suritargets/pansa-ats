@@ -10,7 +10,7 @@
  */
 
 import 'server-only'
-import { and, count, countDistinct, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm'
+import { and, count, countDistinct, desc, eq, ilike, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm'
 import { db, DB_MODE } from '@/lib/db'
 import {
   apiKeys,
@@ -33,6 +33,7 @@ import {
   interviews,
   jobCategories,
   mailOutbox,
+  medicalExaminations,
   onboardingOptionalSteps,
   assessments,
   onboardingProgress,
@@ -59,6 +60,7 @@ import {
   type JobBranche,
   type JobLevel,
   type MailStatus,
+  type MedicalExamination,
   type Profile,
   type ReferenceCheck,
   type ServiceAgreement,
@@ -67,6 +69,7 @@ import {
   type WebhookEndpoint,
 } from '../../drizzle/schema'
 import type { AssessmentRow } from '@/constants/assessment'
+import type { MedicalExamRow } from '@/constants/medical-exam'
 import { APPLICATION_STATUS_LABELS, type ApplicationWithCandidate } from '@/types/database'
 import { daysUntil, describeDays, needsAttention, probationAttention } from '@/lib/contract-monitor'
 import { agreementState, currentPeriodEnd, noticeDeadline } from '@/lib/service-agreements'
@@ -590,6 +593,28 @@ export async function listAssessments(applicationId: string) {
   })
 }
 
+export async function listMedicalExams(applicationId: string) {
+  return guarded<MedicalExamRow[]>([], async () => {
+    try {
+      return await db
+        .select({
+          id: medicalExaminations.id,
+          result: medicalExaminations.result,
+          examinedOn: medicalExaminations.examinedOn,
+          validUntil: medicalExaminations.validUntil,
+          providerName: medicalExaminations.providerName,
+          notes: medicalExaminations.notes,
+        })
+        .from(medicalExaminations)
+        .where(eq(medicalExaminations.applicationId, applicationId))
+        .orderBy(desc(medicalExaminations.examinedOn), desc(medicalExaminations.createdAt))
+    } catch (error) {
+      if (!/42P01|does not exist/i.test(String(error) + String((error as { cause?: unknown })?.cause ?? ''))) throw error
+      return []
+    }
+  })
+}
+
 export async function listEmergencyContacts(candidateId: string) {
   return guarded<EmergencyContact[]>([], () =>
     db
@@ -672,6 +697,48 @@ export async function listContractsForMonitoring() {
       application: { ...application, candidate, company },
       clientName,
     }))
+  })
+}
+
+export interface MedicalExamMonitorRow {
+  exam: MedicalExamination
+  application: ApplicationWithCandidate
+}
+
+/**
+ * De meest recente medische keuring per sollicitatie met een "geldig tot"-datum — voor Geldigheid.
+ * HR vult die datum zelf in (bij spoed maar één maand geldig); hier wordt niets berekend, alleen
+ * de laatste keuring per sollicitatie uit de resultset gehouden (al gesorteerd op keuringsdatum).
+ */
+export async function listMedicalExamsForMonitoring() {
+  return guarded<MedicalExamMonitorRow[]>([], async () => {
+    try {
+      const rows = await db
+        .select({
+          exam: medicalExaminations,
+          application: applications,
+          candidate: candidates,
+          company: companies,
+        })
+        .from(medicalExaminations)
+        .innerJoin(applications, eq(medicalExaminations.applicationId, applications.id))
+        .innerJoin(candidates, eq(applications.candidateId, candidates.id))
+        .innerJoin(companies, eq(applications.companyId, companies.id))
+        .where(isNotNull(medicalExaminations.validUntil))
+        .orderBy(desc(medicalExaminations.examinedOn), desc(medicalExaminations.createdAt))
+
+      const seen = new Set<string>()
+      const latest: MedicalExamMonitorRow[] = []
+      for (const { exam, application, candidate, company } of rows) {
+        if (seen.has(application.id)) continue
+        seen.add(application.id)
+        latest.push({ exam, application: { ...application, candidate, company } })
+      }
+      return latest
+    } catch (error) {
+      if (!/42P01|does not exist/i.test(String(error) + String((error as { cause?: unknown })?.cause ?? ''))) throw error
+      return []
+    }
   })
 }
 
