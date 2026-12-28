@@ -11,6 +11,8 @@ import { Button } from '@/components/ui/button'
 import { StatusBadge } from '@/components/admin/StatusBadge'
 import { Avatar } from '@/components/admin/Avatar'
 import { QuickStatusEdit } from '@/components/admin/QuickCrmForms'
+import { Badge } from '@/components/ui/badge'
+import { ageLevel, LONG_STALLED_DAYS, STALLED_DAYS } from '@/lib/stalled'
 import { formatDate } from '@/lib/utils'
 import type { ApplicationWithCandidate } from '@/types/database'
 
@@ -19,6 +21,7 @@ export function ApplicationsTable({
   photoIds = [],
   canEdit = false,
   canEditCandidates = false,
+  daysInStatus = {},
 }: {
   applications: ApplicationWithCandidate[]
   photoIds?: string[]
@@ -26,6 +29,8 @@ export function ApplicationsTable({
   canEdit?: boolean
   /** Mag de kandidaatgegevens bewerken (Kandidaten: bewerken). */
   canEditCandidates?: boolean
+  /** Dagen in de huidige fase per open sollicitatie (id → dagen). */
+  daysInStatus?: Record<string, number>
 }) {
   return (
     <div className="overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-foreground/8">
@@ -38,6 +43,7 @@ export function ApplicationsTable({
             <TableHead>Bedrijf</TableHead>
             <TableHead>Locatie</TableHead>
             <TableHead>Status</TableHead>
+            <TableHead>In fase</TableHead>
             <TableHead>Datum</TableHead>
             <TableHead className="text-right">Acties</TableHead>
           </TableRow>
@@ -45,7 +51,7 @@ export function ApplicationsTable({
         <TableBody>
           {applications.length === 0 && (
             <TableRow>
-              <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
+              <TableCell colSpan={9} className="py-8 text-center text-muted-foreground">
                 Geen sollicitaties gevonden.
               </TableCell>
             </TableRow>
@@ -72,6 +78,9 @@ export function ApplicationsTable({
                 <TableCell>
                   <StatusBadge status={app.status} />
                 </TableCell>
+                <TableCell className="text-muted-foreground">
+                  <InPhase days={daysInStatus[app.id]} />
+                </TableCell>
                 <TableCell className="text-muted-foreground">{formatDate(app.createdAt)}</TableCell>
                 <TableCell className="text-right">
                   <span className="inline-flex gap-1">
@@ -95,5 +104,17 @@ export function ApplicationsTable({
         </TableBody>
       </Table>
     </div>
+  )
+}
+
+/** Dagen in de huidige fase; alleen voor open sollicitaties. Kleur volgt de stilstand-drempels. */
+function InPhase({ days }: { days: number | undefined }) {
+  if (days === undefined) return <span>—</span>
+  const level = ageLevel(days, STALLED_DAYS, LONG_STALLED_DAYS)
+  if (level === 'ok') return <span className="tabular-nums">{days} d</span>
+  return (
+    <Badge variant={level === 'long' ? 'destructive' : 'secondary'} title={`Al ${days} dagen in dezelfde fase`} className="tabular-nums">
+      {days} d
+    </Badge>
   )
 }

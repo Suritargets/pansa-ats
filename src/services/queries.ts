@@ -69,6 +69,7 @@ import {
   type WebhookEndpoint,
 } from '../../drizzle/schema'
 import type { AssessmentRow } from '@/constants/assessment'
+import { REQUEST_LONG_DAYS, REQUEST_WARN_DAYS, STALLED_DAYS } from '@/lib/stalled'
 import type { MedicalExamRow } from '@/constants/medical-exam'
 import { APPLICATION_STATUS_LABELS, type ApplicationWithCandidate } from '@/types/database'
 import { daysUntil, describeDays, needsAttention, probationAttention } from '@/lib/contract-monitor'
@@ -1120,7 +1121,6 @@ export async function getReportingStats(): Promise<ReportingStats> {
 
 // --- Stilstaande sollicitaties: open status zonder statuswijziging ---
 
-export const STALLED_DAYS = 14
 /** Open = nog in behandeling: niet geplaatst (active) en niet uitgevallen. */
 const OPEN_APPLICATION_STATUSES: ApplicationStatus[] = ['new', 'in_review', 'shortlisted', 'interview', 'offer', 'onboarding']
 
@@ -1133,8 +1133,8 @@ export interface StalledApplication {
   daysStalled: number
 }
 
-/** Alle stilstaande sollicitaties, oudste eerst. Laatste wijziging = laatste historieregel, anders indiendatum. */
-async function listStalledApplications(): Promise<StalledApplication[]> {
+/** Alle open sollicitaties met het aantal dagen sinds de laatste statuswijziging (anders sinds indiening). */
+async function listOpenApplicationDays(): Promise<StalledApplication[]> {
   const [apps, lastChanges] = await Promise.all([
     db
       .select({
@@ -1155,20 +1155,32 @@ async function listStalledApplications(): Promise<StalledApplication[]> {
   ])
   const lastByApp = new Map(lastChanges.map((r) => [r.applicationId, new Date(r.last)]))
   const now = Date.now()
-  return apps
-    .map((a) => {
-      const since = lastByApp.get(a.id) ?? a.createdAt
-      return {
-        id: a.id,
-        candidateName: `${a.firstName} ${a.lastName}`.trim(),
-        position: a.position,
-        status: a.status,
-        statusLabel: APPLICATION_STATUS_LABELS[a.status],
-        daysStalled: Math.floor((now - since.getTime()) / 86_400_000),
-      }
-    })
+  return apps.map((a) => {
+    const since = lastByApp.get(a.id) ?? a.createdAt
+    return {
+      id: a.id,
+      candidateName: `${a.firstName} ${a.lastName}`.trim(),
+      position: a.position,
+      status: a.status,
+      statusLabel: APPLICATION_STATUS_LABELS[a.status],
+      daysStalled: Math.floor((now - since.getTime()) / 86_400_000),
+    }
+  })
+}
+
+/** Alle stilstaande sollicitaties, oudste eerst. */
+async function listStalledApplications(): Promise<StalledApplication[]> {
+  return (await listOpenApplicationDays())
     .filter((a) => a.daysStalled > STALLED_DAYS)
     .sort((a, b) => b.daysStalled - a.daysStalled)
+}
+
+/** Dagen in de huidige fase per open sollicitatie (id → dagen); voor de lijst Sollicitaties. */
+export async function getDaysInStatusByApplication(): Promise<Record<string, number>> {
+  return guarded<Record<string, number>>({}, async () => {
+    const rows = await listOpenApplicationDays()
+    return Object.fromEntries(rows.map((r) => [r.id, r.daysStalled]))
+  })
 }
 
 export async function getStalledApplications(limit = 10): Promise<{ total: number; items: StalledApplication[] }> {
@@ -1668,8 +1680,10 @@ export async function listAdminNotifications(role: string, today: Date = new Dat
     }
 
     for (const r of requests) {
-      const old = r.createdAt < staleBefore
-      out.push({ key: `req-${r.id}`, level: old ? 'warn' : 'info', group: 'Klantaanvragen', title: `Personeelsaanvraag van ${r.clientName}`, detail: `${r.quantity} ${r.quantity === 1 ? 'persoon' : 'personen'} · ${old ? 'al meer dan 14 dagen ' : ''}nog niet in behandeling`, href: '/admin/client-requests', at: r.createdAt.toISOString() })
+      const ageDays = Math.floor((today.getTime() - r.createdAt.getTime()) / 86_400_000)
+      const level = ageDays > REQUEST_LONG_DAYS ? 'error' : ageDays > REQUEST_WARN_DAYS ? 'warn' : 'info'
+      const age = ageDays > REQUEST_WARN_DAYS ? `al ${ageDays} dagen ` : ''
+      out.push({ key: `req-${r.id}`, level, group: 'Klantaanvragen', title: `Personeelsaanvraag van ${r.clientName}`, detail: `${r.quantity} ${r.quantity === 1 ? 'persoon' : 'personen'} · ${age}nog niet in behandeling`, href: '/admin/client-requests', at: r.createdAt.toISOString() })
     }
 
     const failed = failedMails[0]?.n ?? 0

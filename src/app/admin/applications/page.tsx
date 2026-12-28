@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { getAccessMap, requireAccess } from '@/lib/access'
 import { atLeast } from '@/lib/access-areas'
-import { listApplications, listCandidatePhotoIds } from '@/services/queries'
+import { getDaysInStatusByApplication, listApplications, listCandidatePhotoIds } from '@/services/queries'
 import { PHOTO_ROLES } from '@/lib/roles'
 import { AdminShell } from '@/components/admin/AdminShell'
 import { ApplicationsTable } from '@/components/admin/ApplicationsTable'
@@ -26,7 +26,10 @@ export default async function ApplicationsPage({
   const session = await requireAccess('applications', 'read')
   const { status, search } = await searchParams
   const access = await getAccessMap(session)
-  const applications = await listApplications(status as ApplicationStatus | undefined, search)
+  const [applications, daysInStatus] = await Promise.all([
+    listApplications(status as ApplicationStatus | undefined, search),
+    getDaysInStatusByApplication(),
+  ])
   const photoIds = (PHOTO_ROLES as readonly string[]).includes(session.role) ? await listCandidatePhotoIds() : []
 
   return (
@@ -39,7 +42,7 @@ export default async function ApplicationsPage({
           Nieuwe sollicitatie
         </Button>
       </PageHeader>
-      <ApplicationsTable applications={applications} photoIds={photoIds} canEdit={atLeast(access.applications, 'edit')} canEditCandidates={atLeast(access.candidates, 'edit')} />
+      <ApplicationsTable applications={applications} photoIds={photoIds} canEdit={atLeast(access.applications, 'edit')} canEditCandidates={atLeast(access.candidates, 'edit')} daysInStatus={daysInStatus} />
     </AdminShell>
   )
 }

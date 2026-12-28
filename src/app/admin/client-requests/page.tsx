@@ -12,6 +12,7 @@ import { ListSearchBox } from '@/components/admin/ListSearchBox'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { ageLevel, daysSince, REQUEST_LONG_DAYS, REQUEST_WARN_DAYS } from '@/lib/stalled'
 import { formatDate } from '@/lib/utils'
 import type { VacancyRequestStatus } from '@/types/database'
 
@@ -88,7 +89,18 @@ export default async function ClientRequestsAdminPage({ searchParams }: { search
                 <TableCell>
                   <Badge variant="outline">{STATUS_LABELS[req.status]}</Badge>
                 </TableCell>
-                <TableCell className="text-muted-foreground">{formatDate(req.createdAt)}</TableCell>
+                <TableCell className="text-muted-foreground">
+                  {formatDate(req.createdAt)}
+                  {req.status === 'submitted' && (() => {
+                    const days = daysSince(req.createdAt)
+                    const level = ageLevel(days, REQUEST_WARN_DAYS, REQUEST_LONG_DAYS)
+                    return level === 'ok' ? null : (
+                      <Badge variant={level === 'long' ? 'destructive' : 'secondary'} className="ml-2 tabular-nums" title="Nog niet in behandeling genomen">
+                        {days} d open
+                      </Badge>
+                    )
+                  })()}
+                </TableCell>
                 <TableCell>
                   <div className="flex flex-wrap gap-2">
                     {(() => {
