@@ -52,10 +52,15 @@ export async function addEmergencyContact(
 }
 
 export async function removeEmergencyContact(id: string, applicationId: string): Promise<void> {
-  await requireAccess('candidates', 'edit')
+  const session = await requireAccess('candidates', 'edit')
   const [application] = await db.select({ candidateId: applications.candidateId }).from(applications).where(eq(applications.id, applicationId)).limit(1)
   if (!application) return
-  await db.delete(emergencyContacts).where(and(eq(emergencyContacts.id, id), eq(emergencyContacts.candidateId, application.candidateId)))
+  const deleted = await db
+    .delete(emergencyContacts)
+    .where(and(eq(emergencyContacts.id, id), eq(emergencyContacts.candidateId, application.candidateId)))
+    .returning({ id: emergencyContacts.id })
+  // Alleen loggen als er echt een noodcontact van deze kandidaat is verwijderd.
+  if (deleted.length > 0) await logAuditEvent(session, 'emergency_contact_removed', { entityType: 'candidate', entityId: application.candidateId })
   revalidatePath(`/admin/applications/${applicationId}`)
 }
 
