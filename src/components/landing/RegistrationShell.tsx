@@ -131,7 +131,7 @@ export function RegistrationShell({
       <main className="mx-auto max-w-6xl px-4 pb-16 sm:px-8">
         <div className={aside === false ? '' : 'grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]'}>
           {card ? (
-            <div className="clip-tech overflow-hidden border-t-4 border-[var(--mode)] bg-white text-[#10150f] shadow-2xl">
+            <div className="public-fields clip-tech overflow-hidden border-t-4 border-[var(--mode)] bg-white text-[#10150f] shadow-2xl">
               <div className="p-5 sm:p-8">{children}</div>
             </div>
           ) : (

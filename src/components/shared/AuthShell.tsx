@@ -26,7 +26,7 @@ export function AuthShell({
       style={{
         // Lichte laag bovenin zodat het donkere logo leesbaar is; de foto blijft zichtbaar.
         backgroundImage:
-          'linear-gradient(180deg,rgba(255,255,255,.88) 0%,rgba(255,255,255,.4) 32%,rgba(11,16,12,.15) 55%,rgba(11,16,12,.55) 100%),url(/landing/hero.jpg)',
+          'linear-gradient(180deg,rgba(255,255,255,.88) 0%,rgba(255,255,255,.55) 22%,rgba(11,16,12,.55) 44%,rgba(11,16,12,.78) 100%),url(/landing/hero.jpg)',
         ['--mode' as string]: accent,
       }}
     >
@@ -36,10 +36,10 @@ export function AuthShell({
           <p className="mt-2 text-[11px] font-bold tracking-wider text-[#1f4d27] uppercase">The moving force of the industries</p>
         </div>
 
-        <h1 className="font-sans text-3xl font-black italic drop-shadow-[0_1px_3px_rgba(0,0,0,.6)]">{title}</h1>
-        {subtitle && <p className="mt-1 mb-5 text-white drop-shadow-[0_1px_3px_rgba(0,0,0,.7)]">{subtitle}</p>}
+        <h1 className="text-center font-heading text-4xl font-semibold tracking-wide text-[var(--mode)] uppercase drop-shadow-[0_1px_3px_rgba(0,0,0,.6)]">{title}</h1>
+        {subtitle && <p className="mt-1 mb-5 text-center text-white drop-shadow-[0_1px_3px_rgba(0,0,0,.7)]">{subtitle}</p>}
 
-        <div className="mt-5 clip-tech bg-white p-5 text-[#10150f] shadow-xl">{children}</div>
+        <div className="public-fields mt-5 clip-tech bg-white p-5 text-[#10150f] shadow-xl">{children}</div>
 
         {footer && <div className="mt-6 flex flex-col items-center gap-2 text-sm text-white drop-shadow-[0_1px_3px_rgba(0,0,0,.7)]">{footer}</div>}
       </div>

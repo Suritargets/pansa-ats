@@ -156,6 +156,10 @@
 @utility clip-tech-sm {
   clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
 }
+/* Invoervelden binnen publieke panelen en inlogkaarten: kleine afschuining i.p.v. ronde hoeken. */
+.public-fields :is(input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea) {
+  border-radius: 0.125rem;
+}
 @utility clip-tab {
   clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
 }

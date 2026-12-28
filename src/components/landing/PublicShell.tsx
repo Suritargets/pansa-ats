@@ -42,7 +42,7 @@ export function PublicShell({
 /** Donker paneel met afgeschuinde hoeken — de bouwsteen van alle publieke pagina's. */
 export function Panel({ className, children, id }: { className?: string; children: React.ReactNode; id?: string }) {
   return (
-    <section id={id} className={cn('clip-tech-sm scroll-mt-24 border border-black/10 bg-white p-5 text-[#10150f] shadow-sm', className)}>
+    <section id={id} className={cn('public-fields clip-tech-sm scroll-mt-24 border border-black/10 bg-white p-5 text-[#10150f] shadow-sm', className)}>
       {children}
     </section>
   )

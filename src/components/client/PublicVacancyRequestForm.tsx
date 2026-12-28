@@ -149,7 +149,7 @@ export function PublicVacancyRequestForm({
 
       <CustomQuestionFields questions={customQuestions} />
 
-      <Button type="submit">Aanvraag versturen</Button>
+      <Button type="submit" variant="tech" className="h-11 px-6">Aanvraag versturen</Button>
     </form>
   )
 }

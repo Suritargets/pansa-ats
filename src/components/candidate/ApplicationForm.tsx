@@ -486,7 +486,7 @@ export function ApplicationForm({ mode, companies, jobCategories, ocrData, initi
           {STEPS.map((step, i) => (
             <span
               key={step.id}
-              className={cn('h-1.5 flex-1 rounded-full', i <= stepIndex ? 'bg-primary' : 'bg-muted')}
+              className={cn('h-1.5 flex-1 rounded-full', i <= stepIndex ? 'bg-[var(--mode,var(--primary))]' : 'bg-muted')}
             />
           ))}
         </div>
@@ -850,11 +850,11 @@ export function ApplicationForm({ mode, companies, jobCategories, ocrData, initi
 
         {/* key op beide knoppen: zonder key hergebruikt React één element en wordt type="button" tijdens de klik type="submit" (stap 6 → 7 verstuurde dan meteen het formulier) */}
         {isLastStep ? (
-          <Button key="submit" type="submit" disabled={status === 'submitting'}>
+          <Button key="submit" type="submit" variant={mode === 'digitize' ? 'default' : 'tech'} className={mode === 'digitize' ? undefined : 'h-11 px-6'} disabled={status === 'submitting'}>
             {status === 'submitting' ? 'Bezig met opslaan...' : mode === 'digitize' ? 'Digitaliseren' : 'Solliciteer nu'}
           </Button>
         ) : (
-          <Button key="next" type="button" onClick={goNext}>
+          <Button key="next" type="button" variant={mode === 'digitize' ? 'default' : 'tech'} className={mode === 'digitize' ? undefined : 'h-11 px-6'} onClick={goNext}>
             Volgende
           </Button>
         )}
