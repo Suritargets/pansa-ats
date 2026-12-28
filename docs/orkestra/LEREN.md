@@ -3,6 +3,10 @@
 Korte regels over wat er fout ging en hoe het voortaan voorkomen wordt. De agents lezen dit bestand
 en voegen nieuwe controles toe aan de lijsten in `WERKWIJZE.md`. Nieuwste bovenaan.
 
+- **Lees het procesdocument vóór je een branch mergt.** De medische-keuring-branch kende de regel "bij spoed één maand geldig" niet en liet een afgekeurde of verlopen keuring toch als "klaar" tellen. Een nog niet toegepaste migratie mag je nog aanpassen; pas daarna wordt het een nieuwe migratie.
+- **Gedeelde bestanden botsen bij het mergen van `daily/*`-branches.** `schema.ts` en `ProfileSketch.tsx` raken elke nieuwe functie; merge de branches één voor één en draai na elke merge `tsc`.
+- **Een server action die een doel meegeeft is geen wissel.** `setOnboardingStepOptional(id, !huidig)` zet een vast doel en is dus veilig bij gelijktijdig klikken; meld dat niet als race.
+- **Controleer beveiligingsheaders met een draaiende server.** Een `source`-patroon als `/((?!embed/).*)` klopt pas als `curl -I` laat zien dat `/embed/*` géén `frame-ancestors` krijgt en de rest wel.
 - **Kopieer nooit `.env*` naar een testkopie.** Een UI-controle nam `.env.local` mee en draaide kort tegen de echte database. Sluit `.env*` uit bij het kopiëren (WERKWIJZE sectie 7).
 - **Open publieke endpoints hebben invoergrenzen nodig.** `/api/chat` nam elke rol en onbeperkte lengte aan; begrens rol, lengte en aantal per IP.
 - **Seed, skill en commentaar moeten hetzelfde zeggen.** Seed zaait alleen een lege tabel; de skill en een hint beweerden het tegendeel. Nieuwe onboarding-stappen in bestaande databases komen via Instellingen.
